@@ -1,0 +1,2 @@
+# Optional: Bluetooth boards (Granboard). Installed automatically on the Raspberry Pi.
+bleak>=0.21

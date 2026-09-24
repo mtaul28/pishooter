@@ -1,0 +1,91 @@
+# DartPi
+
+An open-source electronic dart machine for the Raspberry Pi, in the style of the
+Arachnid Bullshooter. It uses a real off-the-shelf soft-tip dartboard, read by a
+$4 Raspberry Pi Pico. You play on a TV or monitor, with arcade-style animations,
+sound effects, a voice announcer, awards, player profiles and stats.
+
+## Features
+
+* **24 game variants**, grouped in four menus:
+  * **01 games**: 301, 501, 701, 901, 1001, Double-In 301. Options for open/double/master in and out, split or fat bull, round limits and best-of-N legs. Includes checkout suggestions.
+  * **Cricket**: Standard, Cut-Throat, No-Score, Wild Card (random numbers) and Tactics (10–20). Round limits, MPR, and a proper marks board.
+  * **Party games**: Count-Up, Shanghai, Killer, Baseball (with extra innings), Halve-It, Bermuda Triangle, Gotcha and Golf.
+  * **Practice**: Round the Clock (any, doubles or triples), Bob's 27 and a 9-Dart Shootout.
+* **1–8 players or two teams.** Team members rotate automatically.
+* **Awards**: Ton 80, High Ton, Low Ton, Hat Trick, 3 in the Black, 3 in a Bed, White Horse, 5–9 Mark rounds, Ton-Out and Shanghai. Each has animations, synthesised sound effects and a voice announcer.
+* **Arcade turn flow**: after 3 darts the turn locks ("remove darts"), so pulling darts out doesn't score. There's unlimited undo and optional auto-advance, and bust handling follows the rules of each game.
+* **Crash-proof**: every dart is saved, so a power cut mid-game offers **Resume**.
+* **Player profiles, stats and history**: 3-dart average, PPD, MPR, win rate, best games, award counts and a leaderboard.
+* **Hardware**: a USB matrix scanner firmware for Pico, Arduino Mega, Uno or Pro Micro, which works with any soft-tip board. There's also Granboard Bluetooth (experimental), Pi GPIO buttons, a miss/bounce-out vibration sensor, and a USB numpad or touchscreen as controllers.
+* **Calibration wizard**, so it works with any dartboard's wiring.
+* **Kiosk mode**: boots straight into the game full-screen.
+
+## Quick start on the Raspberry Pi
+
+1. Flash **Raspberry Pi OS (64-bit, with desktop)** and boot the Pi.
+2. Build the board interface. See **[docs/HARDWARE.md](docs/HARDWARE.md)** for wiring the dartboard to a Pico and flashing `firmware/dartpi_matrix`.
+3. Install DartPi:
+   ```bash
+   git clone <this repo> ~/dartpi
+   cd ~/dartpi
+   ./scripts/install.sh
+   sudo reboot
+   ```
+4. The Pi boots into DartPi full-screen. Go to **Settings → Calibrate board** and press each segment once.
+
+## Try it on a laptop (no hardware)
+
+```bash
+./scripts/dev.sh
+```
+
+Then open <http://localhost:8080>. You can score by clicking the on-screen dartboard, or
+from the browser console with `dart('T20')`, `dart('DB')` or `dart('MISS')`.
+
+## Controls
+
+Every action can come from a physical button, a keyboard or numpad, a touch, or the dartboard itself.
+
+| Action | Keyboard | Numpad | Board (in menus) |
+|---|---|---|---|
+| Move | Arrow keys | 8 / 2 / 4 / 6 | 20 up · 3 down · 11 left · 6 right |
+| Select | Enter / Space | Enter / 5 | Bull |
+| Next player | Enter / Space / N | + | |
+| Undo / bounce-out | Backspace / U / Delete | − | |
+| Miss | M | 0 or * | |
+| Menu / back | Esc | / | |
+
+## How it works
+
+```
+ dartboard membrane ──▶ Pico firmware ──USB──▶ Python server ──WebSocket──▶ Chromium kiosk UI
+   (switch matrix)     "H 3 12" per hit        maps contacts to              game engine, sounds,
+                                               segments, buttons,            menus, stats
+                                               storage, TTS
+```
+
+* `firmware/dartpi_matrix/`: an Arduino sketch that scans every pair of membrane lines and reports contacts. You don't need to know the board's wiring.
+* `server/dartpi/`: an aiohttp server. It handles USB serial, Bluetooth and GPIO input, maps contacts to segments, stores JSON files in `~/.dartpi`, and provides the announcer through `espeak-ng`.
+* `web/`: the UI, written in dependency-free ES modules.
+  * `web/js/engine/`: pure game rules. Each game is a class with hooks, and state is plain JSON, which makes undo, resume and tests simple.
+  * `web/js/screens/`: menus, setup, the game screen, results, stats, settings and calibration.
+* `scripts/`: the installer, kiosk launcher and dev runner.
+
+## Tests
+
+Open <http://localhost:8080/tests.html> while the server runs (or serve `web/` from any
+static server). The page runs the engine test suite in the browser.
+
+## Adding a game
+
+1. Subclass `Game` in `web/js/engine/games/` and implement the hooks: `setup`, `onDart`, `onTurnEnd`, `onRoundEnd`, `compare`, plus the display helpers `sideScore`, `sideSub`, `center` and `highlights`.
+2. Register it in `GAMES` in `web/js/engine/registry.js` with its options, and add one or more menu `TILES`.
+3. Add a test to `web/js/tests.js`.
+
+## Configuration
+
+`~/.dartpi/config.json` holds the input type and serial port, the GPIO button pins and the UI settings. Most of these can be changed in the Settings screen.
+Other files in `~/.dartpi`: `mapping.json` (calibration), `players.json`, and `history.jsonl` (one finished game per line).
+
+To show the scoreboard on other devices, add `--host 0.0.0.0` to `ExecStart` in `/etc/systemd/system/dartpi.service`, then restart the service. Other devices can then use `http://<pi-ip>:8080`. Only do this on a trusted network: the API can reboot the Pi.
