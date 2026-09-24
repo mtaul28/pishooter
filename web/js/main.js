@@ -129,8 +129,25 @@ function onMessage(msg) {
 }
 
 // ---- boot -----------------------------------------------------------------------------------
+async function loadWithPin() {
+  for (;;) {
+    try {
+      await store.load();
+      return;
+    } catch (e) {
+      if (e.status !== 401) throw e;
+      const pin = await ui.prompt({ title: 'Enter the DartPi PIN', max: 12 });
+      if (pin === null) {
+        document.getElementById('app').innerHTML = '<div class="loading">PIN required</div>';
+        throw e;
+      }
+      net.setPin(pin);
+    }
+  }
+}
+
 async function boot() {
-  await store.load();
+  await loadWithPin();
   const hw = document.createElement('div');
   hw.id = 'hw';
   document.body.appendChild(hw);

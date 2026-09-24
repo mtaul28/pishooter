@@ -4,10 +4,20 @@ import { store } from '../store.js';
 import { AWARD_INFO } from '../engine/awards.js';
 import { esc, modal, focusFirst } from '../ui/dom.js';
 
+const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+// History comes from disk/server: treat every field as untrusted and coerce to numbers.
 export function aggregate(history) {
   const map = new Map();
   for (const rec of history) {
-    for (const p of rec.players || []) {
+    if (!rec || !Array.isArray(rec.players)) continue;
+    for (const raw of rec.players) {
+      if (!raw || typeof raw !== 'object') continue;
+      const p = {
+        ...raw, id: raw.id ? String(raw.id) : null, name: String(raw.name ?? ''),
+        darts: n(raw.darts), points: n(raw.points), marks: n(raw.marks), highTurn: n(raw.highTurn),
+        awards: raw.awards && typeof raw.awards === 'object' ? raw.awards : {},
+      };
       if (!p.id) continue;
       const a = map.get(p.id) || {
         id: p.id, name: p.name, games: 0, wins: 0, x01: { darts: 0, points: 0, games: 0 },
@@ -24,8 +34,8 @@ export function aggregate(history) {
         if (p.darts >= 9) a.bestMpr = Math.max(a.bestMpr, (p.marks / p.darts) * 3);
       }
       if (rec.game === 'x01' || rec.game === 'countup') a.highTurn = Math.max(a.highTurn, p.highTurn || 0);
-      for (const [id, n] of Object.entries(p.awards || {})) a.awards[id] = (a.awards[id] || 0) + n;
-      a.last = Math.max(a.last, rec.date);
+      for (const [id, k] of Object.entries(p.awards)) a.awards[id] = (a.awards[id] || 0) + n(k);
+      a.last = Math.max(a.last, n(rec.date));
       map.set(p.id, a);
     }
   }
@@ -59,7 +69,7 @@ export async function showPlayerStats(id) {
   const prof = store.players.find((p) => p.id === id);
   const name = prof ? prof.name : a ? a.name : 'Player';
   if (!a) { await modal({ title: name, html: '<p>No games played yet.</p>' }); return; }
-  const awards = Object.entries(a.awards).map(([k, n]) => `<span class="chip">${esc((AWARD_INFO[k] || { label: k }).label)} ×${n}</span>`).join('') || '—';
+  const awards = Object.entries(a.awards).map(([k, c]) => `<span class="chip">${esc((AWARD_INFO[k] || { label: k }).label)} ×${esc(c)}</span>`).join('') || '—';
   await modal({
     title: name,
     cls: 'wide',
@@ -87,14 +97,14 @@ function render() {
           <h2>Leaderboard</h2>
           <div class="sort-row">${SORTS.map(([k, l]) => `<button class="btn small${k === sortKey ? ' primary' : ''}" data-f data-sort="${k}">${l}</button>`).join('')}</div>
           <table class="ltable"><tr><th>#</th><th>Player</th><th>01 Avg</th><th>MPR</th><th>W / G</th><th>180s</th></tr>
-          ${agg.map((a, i) => `<tr data-f tabindex="0" data-pid="${a.id}"><td>${i + 1}</td><td>${esc(a.name)}</td><td>${a.avg.toFixed(1)}</td><td>${a.mpr.toFixed(2)}</td><td>${a.wins} / ${a.games}</td><td>${a.awards.ton80 || 0}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Play some games with player profiles to fill the leaderboard.</td></tr>'}
+          ${agg.map((a, i) => `<tr data-f tabindex="0" data-pid="${esc(a.id)}"><td>${i + 1}</td><td>${esc(a.name)}</td><td>${a.avg.toFixed(1)}</td><td>${a.mpr.toFixed(2)}</td><td>${a.wins} / ${a.games}</td><td>${esc(a.awards.ton80 || 0)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Play some games with player profiles to fill the leaderboard.</td></tr>'}
           </table>
         </section>
         <section class="panel">
           <h2>Recent games</h2>
           <div class="recent">${recent.map((r) => {
-            const w = (r.winners || []).map((i) => r.sides[i] && r.sides[i].name).join(' & ');
-            return `<div class="recent-row"><span class="rg">${esc(r.title)}</span><span class="rw">🏆 ${esc(w)}</span><span class="rd">${fmtDate(r.date)}</span></div>`;
+            const w = (Array.isArray(r.winners) ? r.winners : []).map((i) => r.sides && r.sides[i] && r.sides[i].name).join(' & ');
+            return `<div class="recent-row"><span class="rg">${esc(r.title)}</span><span class="rw">🏆 ${esc(w)}</span><span class="rd">${esc(fmtDate(n(r.date)))}</span></div>`;
           }).join('') || '<div class="empty">No games yet.</div>'}</div>
         </section>
       </div>

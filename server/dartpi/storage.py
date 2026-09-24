@@ -101,13 +101,35 @@ class Storage:
         self._write("players.json", players if isinstance(players, list) else [])
 
     # ---- history (JSON lines, append only) ----------------------------------------------------
+    MAX_HISTORY_BYTES = 8 * 1024 * 1024
+    KEEP_HISTORY = 5000
+
     def add_history(self, rec):
         line = json.dumps(rec, separators=(",", ":"))
+        p = self._path("history.jsonl")
         with self._lock:
-            with self._path("history.jsonl").open("a", encoding="utf-8") as f:
+            with p.open("a", encoding="utf-8") as f:
                 f.write(line + "\n")
                 f.flush()
                 os.fsync(f.fileno())
+            too_big = p.stat().st_size > self.MAX_HISTORY_BYTES
+        if too_big:
+            # Keep the most recent games so the SD card can't fill up.
+            self._write_lines("history.jsonl", self.history(self.KEEP_HISTORY))
+
+    def _write_lines(self, name, records):
+        with self._lock:
+            fd, tmp = tempfile.mkstemp(dir=str(self.dir), prefix=".tmp-")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    for r in records:
+                        f.write(json.dumps(r, separators=(",", ":")) + "\n")
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp, self._path(name))
+            finally:
+                if os.path.exists(tmp):
+                    os.unlink(tmp)
 
     def history(self, limit=1000):
         p = self._path("history.jsonl")

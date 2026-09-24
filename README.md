@@ -74,8 +74,8 @@ Every action can come from a physical button, a keyboard or numpad, a touch, or 
 
 ## Tests
 
-Open <http://localhost:8080/tests.html> while the server runs (or serve `web/` from any
-static server). The page runs the engine test suite in the browser.
+* **Game engine:** open <http://localhost:8080/tests.html> while the server runs. The page runs the engine test suite in the browser.
+* **Server and security:** from `server/`, run `../.venv/bin/python -m unittest discover -s tests -v`.
 
 ## Adding a game
 
@@ -88,4 +88,8 @@ static server). The page runs the engine test suite in the browser.
 `~/.dartpi/config.json` holds the input type and serial port, the GPIO button pins and the UI settings. Most of these can be changed in the Settings screen.
 Other files in `~/.dartpi`: `mapping.json` (calibration), `players.json`, and `history.jsonl` (one finished game per line).
 
-To show the scoreboard on other devices, add `--host 0.0.0.0` to `ExecStart` in `/etc/systemd/system/dartpi.service`, then restart the service. Other devices can then use `http://<pi-ip>:8080`. Only do this on a trusted network: the API can reboot the Pi.
+## Security
+
+By default the server only listens on the Pi itself. It also refuses requests from other websites, so a web page open in a browser can't call its API or join the live game feed. Anything sent to the server is checked before it's saved.
+
+To use phones or tablets on your network as extra scoreboards, add `--host 0.0.0.0 --pin 1234` (with your own PIN) to `ExecStart` in `/etc/systemd/system/dartpi.service`, then restart the service. Other devices then open `http://<pi-ip>:8080` and enter the PIN once. The server won't start on the network without a PIN, and reboot/shutdown only ever works from the Pi itself. If you reach the Pi by a custom hostname, add `--allow-host dartpi.home`.

@@ -1,8 +1,19 @@
 // Connection to the DartPi server (hardware bridge + storage).
 // When the page is opened without the server the app runs in offline/simulator mode.
 
+const PIN_KEY = 'dartpi.pin';
+
+function savedPin() {
+  try { return localStorage.getItem(PIN_KEY) || ''; } catch { return ''; }
+}
+
 export const net = {
   online: false,
+
+  // PIN for phones/tablets when the server runs in LAN mode (not needed on the Pi itself).
+  setPin(pin) {
+    try { localStorage.setItem(PIN_KEY, pin); } catch { /* ignore */ }
+  },
   ws: null,
   handlers: { message: () => {}, status: () => {} },
 
@@ -10,13 +21,20 @@ export const net = {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), timeout);
     try {
+      const headers = {};
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      if (savedPin()) headers['X-DartPi-Pin'] = savedPin();
       const res = await fetch(path, {
         method,
         signal: ctl.signal,
-        headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+        headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
-      if (!res.ok) throw new Error(`${method} ${path}: ${res.status}`);
+      if (!res.ok) {
+        const err = new Error(`${method} ${path}: ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
       return res.status === 204 ? null : await res.json();
     } finally {
       clearTimeout(t);
@@ -27,7 +45,8 @@ export const net = {
     Object.assign(this.handlers, handlers);
     const open = () => {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-      const ws = new WebSocket(`${proto}://${location.host}/ws`);
+      const pin = savedPin();
+      const ws = new WebSocket(`${proto}://${location.host}/ws${pin ? '?pin=' + encodeURIComponent(pin) : ''}`);
       this.ws = ws;
       ws.onopen = () => this.handlers.status(true);
       ws.onmessage = (e) => {

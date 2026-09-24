@@ -10,7 +10,7 @@ function render(focusSel) {
     <div class="players">
       <header class="page-head"><button class="btn back" data-f data-act="back">‹ Back</button><div><h1>Players</h1><div class="sub">Profiles keep lifetime stats</div></div></header>
       <div class="plist">
-        ${store.players.map((p) => `<button class="pcard" data-f data-pid="${p.id}"><span class="avatar">${esc(p.name.slice(0, 1).toUpperCase())}</span><span>${esc(p.name)}</span></button>`).join('')}
+        ${store.players.map((p) => `<button class="pcard" data-f data-pid="${esc(p.id)}"><span class="avatar">${esc(String(p.name).slice(0, 1).toUpperCase())}</span><span>${esc(p.name)}</span></button>`).join('')}
         <button class="pcard add" data-f data-act="add"><span class="avatar">＋</span><span>New player</span></button>
       </div>
     </div>`;
@@ -26,7 +26,7 @@ async function add() {
   if (!name) return render('[data-act="add"]');
   if (store.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) { toast('That name is taken'); return render('[data-act="add"]'); }
   const p = await createProfile(name);
-  render(`[data-pid="${p.id}"]`);
+  render(`[data-pid="${CSS.escape(p.id)}"]`);
 }
 
 async function edit(id) {
@@ -50,7 +50,7 @@ async function edit(id) {
     await store.savePlayers();
     return render('[data-act="add"]');
   }
-  render(`[data-pid="${id}"]`);
+  render(`[data-pid="${CSS.escape(id)}"]`);
 }
 
 export default {

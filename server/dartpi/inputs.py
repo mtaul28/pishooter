@@ -93,6 +93,7 @@ class InputManager:
     def _emit(self, ev):
         """Thread-safe: deliver an event on the asyncio loop."""
         if ev.get("kind") == "raw":
+            ev["raw"] = ev["raw"][:64]
             raw, t = self._last_raw
             now = time.monotonic()
             # Drop duplicate reports of one physical hit (some boards repeat notifications).
@@ -157,7 +158,19 @@ class InputManager:
         except ImportError:
             self._set_status("error", "pyserial not installed")
             return
-        baud = int(cfg.get("baud") or 115200)
+        try:
+            baud = int(cfg.get("baud") or 115200)
+        except (TypeError, ValueError):
+            baud = 115200
+        while not stop.is_set():
+            try:
+                self._serial_session(serial, cfg, baud, stop)
+            except Exception as e:  # never let the reader thread die
+                log.exception("serial reader crashed")
+                self._set_status("error", f"serial: {e}")
+                stop.wait(2)
+
+    def _serial_session(self, serial, cfg, baud, stop):
         while not stop.is_set():
             port = cfg.get("port") or "auto"
             if port == "auto":
@@ -170,7 +183,7 @@ class InputManager:
                 with serial.Serial(port, baud, timeout=0.5) as ser:
                     self._set_status("connected", port)
                     while not stop.is_set():
-                        line = ser.readline()
+                        line = ser.readline(512)  # bounded: a faulty device can't exhaust memory
                         if not line:
                             continue
                         text = line.decode("utf-8", errors="ignore").strip()

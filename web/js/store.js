@@ -42,7 +42,8 @@ export const store = {
       this.players = st.players || [];
       this.mapping = st.mapping || {};
       this.hw = st.status;
-    } catch {
+    } catch (e) {
+      if (e.status === 401) throw e; // server wants a PIN (LAN client)
       net.online = false;
       this.settings = { ...DEFAULT_SETTINGS, ...LS.get('settings', {}) };
       this.players = LS.get('players', []);
