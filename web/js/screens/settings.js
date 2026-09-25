@@ -5,7 +5,7 @@ import { net } from '../net.js';
 import { audio } from '../audio.js';
 import { media } from '../media.js';
 import { attract } from '../attract.js';
-import { esc, confirm, focusFirst, toast } from '../ui/dom.js';
+import { esc, optEdit, optionAction, confirm, focusFirst, toast } from '../ui/dom.js';
 
 let ports = [];
 
@@ -55,7 +55,7 @@ function render(focusSel) {
       <div class="settings-cols">
         <section class="panel">${rows().map((r) => r.section
           ? `<h2>${esc(r.section)}</h2>`
-          : `<button class="opt-row" data-f data-set="${r.key}"><span class="opt-label">${esc(r.label)}</span><span class="opt-val"><i>‹</i>${esc((r.choices.find((c) => c[0] === r.val) || [0, String(r.val)])[1])}<i>›</i></span></button>`).join('')}
+          : `<button class="opt-row${optEdit.key === r.key ? ' editing' : ''}" data-f data-set="${r.key}"><span class="opt-label">${esc(r.label)}</span><span class="opt-val"><i>‹</i>${esc((r.choices.find((c) => c[0] === r.val) || [0, String(r.val)])[1])}<i>›</i></span></button>`).join('')}
         </section>
         <section class="panel actions">
           ${net.online ? `<h2>Board setup</h2>
@@ -136,14 +136,14 @@ async function act(a) {
 
 export default {
   async enter() {
+    optEdit.key = null;
     if (net.online) {
       try { ports = await net.api('/api/ports'); } catch { ports = []; }
     }
     render();
   },
   action(a) {
-    const el = document.activeElement;
-    if ((a === 'left' || a === 'right') && el && el.dataset.set) { cycle(el.dataset.set, a === 'left' ? -1 : 1); return true; }
+    if (optionAction(a, 'set', cycle)) return true;
     return false;
   },
   hwChanged() {

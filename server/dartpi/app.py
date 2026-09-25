@@ -196,7 +196,7 @@ class DartServer:
         return ws
 
 
-BUTTON_NAMES = {"next", "undo", "miss", "menu", "select", "back", "up", "down", "left", "right"}
+BUTTON_NAMES = {"next", "undo", "miss", "menu", "select", "select_hold", "back", "up", "down", "left", "right"}
 
 
 @web.middleware

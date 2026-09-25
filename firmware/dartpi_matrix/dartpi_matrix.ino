@@ -16,7 +16,9 @@
  * Serial protocol (115200 baud, one message per line)
  *   READY dartpi-matrix <version> <lines>   sent on boot and in reply to '?'
  *   H <a> <b>                              contact between matrix lines a < b
- *   B <name>                               button pressed (next, undo, miss, menu...)
+ *   B <name>                               button pressed: up, down, select, undo...
+ *                                          SELECT is multifunction (as on a G3): a tap sends
+ *                                          "B select" on release, holding it sends "B select_hold"
  *   M                                      miss / bounce sensor fired with no hit
  *
  * Boards
@@ -27,38 +29,37 @@
 
 #include <Arduino.h>
 
-#define FIRMWARE_VERSION "1.0"
+#define FIRMWARE_VERSION "1.1"
+
+struct ButtonDef { uint8_t pin; const char *name; const char *hold; };
 
 // ------------------------------------------------------------------------------------------------
 // Pin configuration. MATRIX_PINS: every ribbon-cable line from the dartboard membrane, any order.
 // Unused entries are harmless (they simply never connect to anything).
-// BUTTON_PINS: momentary buttons wired between the pin and GND.
+// BUTTONS: momentary buttons wired between the pin and GND. A button with a hold name is
+//          multifunction: tap = name (sent on release), hold = hold name (sent while held).
 // MISS_PIN: optional vibration sensor module (e.g. SW-420) digital output; -1 to disable.
 // ------------------------------------------------------------------------------------------------
 #if defined(ARDUINO_ARCH_RP2040)
   // Raspberry Pi Pico: GP0..GP19 for the matrix (20 lines), GP20-22 + GP26 for buttons, GP27 miss sensor.
   const uint8_t MATRIX_PINS[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19};
-  const uint8_t BUTTON_PINS[] = {20, 21, 22, 26};
-  const char *BUTTON_NAMES[] = {"next", "undo", "miss", "menu"};
+  #define HAS_BUTTONS
+  const ButtonDef BUTTONS[] = {{20, "up", nullptr}, {21, "down", nullptr}, {22, "select", "select_hold"}, {26, "undo", nullptr}};
   const int MISS_PIN = 27;
 #elif defined(ARDUINO_AVR_MEGA2560)
   // Arduino Mega: D22..D41 for the matrix (20 lines), D2-D5 buttons, D6 miss sensor.
   const uint8_t MATRIX_PINS[] = {22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41};
-  const uint8_t BUTTON_PINS[] = {2, 3, 4, 5};
-  const char *BUTTON_NAMES[] = {"next", "undo", "miss", "menu"};
+  #define HAS_BUTTONS
+  const ButtonDef BUTTONS[] = {{2, "up", nullptr}, {3, "down", nullptr}, {4, "select", "select_hold"}, {5, "undo", nullptr}};
   const int MISS_PIN = 6;
 #elif defined(ARDUINO_AVR_LEONARDO) || defined(ARDUINO_AVR_MICRO)
   // Leonardo / Pro Micro: 18 matrix lines, no spare pins for buttons (use Pi GPIO buttons instead).
   const uint8_t MATRIX_PINS[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, A0, A1, A2, A3};
-  const uint8_t BUTTON_PINS[] = {};
-  const char *BUTTON_NAMES[] = {};
   const int MISS_PIN = -1;
 #else
   // Arduino Uno / Nano: D2..D12 + A0..A5 = 17 matrix lines. (D13 is avoided: its LED loads the pull-up.)
   // No spare pins for buttons: use Pi GPIO buttons or a USB numpad for NEXT/UNDO.
   const uint8_t MATRIX_PINS[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, A0, A1, A2, A3, A4, A5};
-  const uint8_t BUTTON_PINS[] = {};
-  const char *BUTTON_NAMES[] = {};
   const int MISS_PIN = -1;
 #endif
 
@@ -70,12 +71,18 @@ const uint16_t CONFIRM_US = 1500;    // a contact must stay closed this long (µ
 const uint16_t HIT_GAP_MS = 60;       // minimum time between two reported hits
 const uint16_t RELEASE_MS = 40;       // a held contact must be open this long before it can re-trigger
 const uint16_t BUTTON_DEBOUNCE_MS = 30;
+const uint16_t HOLD_MS = 700;         // SELECT held this long = "select_hold" (back / game menu)
 const uint16_t MISS_WINDOW_MS = 180;  // vibration without a hit inside this window = miss
 const uint16_t MISS_HOLDOFF_MS = 600; // ignore further vibration after a miss/hit
 
 // ------------------------------------------------------------------------------------------------
 const uint8_t N = sizeof(MATRIX_PINS) / sizeof(MATRIX_PINS[0]);
-const uint8_t NB = sizeof(BUTTON_PINS) / sizeof(BUTTON_PINS[0]);
+#ifdef HAS_BUTTONS
+const uint8_t NB = sizeof(BUTTONS) / sizeof(BUTTONS[0]);
+#else
+const ButtonDef *BUTTONS = nullptr;
+const uint8_t NB = 0;
+#endif
 const uint8_t MAX_PAIRS = 6;
 const uint8_t MAX_HELD = 6;
 
@@ -89,6 +96,7 @@ uint32_t candidateSince = 0;
 uint32_t lastHitMs = 0;
 
 bool btnState[8];
+bool btnHoldSent[8];
 uint32_t btnChanged[8];
 
 uint32_t missStart = 0;
@@ -138,6 +146,11 @@ void reportHit(uint8_t a, uint8_t b) {
   Serial.println(b);
 }
 
+void sendButton(const char *name) {
+  Serial.print("B ");
+  Serial.println(name);
+}
+
 void banner() {
   Serial.print("READY dartpi-matrix " FIRMWARE_VERSION " ");
   Serial.println(N);
@@ -147,8 +160,9 @@ void setup() {
   Serial.begin(115200);
   for (uint8_t i = 0; i < N; i++) pinMode(MATRIX_PINS[i], INPUT_PULLUP);
   for (uint8_t i = 0; i < NB; i++) {
-    pinMode(BUTTON_PINS[i], INPUT_PULLUP);
+    pinMode(BUTTONS[i].pin, INPUT_PULLUP);
     btnState[i] = false;
+    btnHoldSent[i] = false;
     btnChanged[i] = 0;
   }
   if (MISS_PIN >= 0) pinMode(MISS_PIN, MISS_ACTIVE_HIGH ? INPUT : INPUT_PULLUP);
@@ -193,14 +207,21 @@ void loop() {
 
   // ---- buttons ----------------------------------------------------------------------------------
   for (uint8_t i = 0; i < NB; i++) {
-    bool down = digitalRead(BUTTON_PINS[i]) == LOW;
+    const ButtonDef &b = BUTTONS[i];
+    bool down = digitalRead(b.pin) == LOW;
     if (down != btnState[i] && now - btnChanged[i] > BUTTON_DEBOUNCE_MS) {
       btnState[i] = down;
       btnChanged[i] = now;
       if (down) {
-        Serial.print("B ");
-        Serial.println(BUTTON_NAMES[i]);
+        btnHoldSent[i] = false;
+        if (!b.hold) sendButton(b.name);            // plain button: act on press
+      } else if (b.hold && !btnHoldSent[i]) {
+        sendButton(b.name);                         // multifunction button tapped: act on release
       }
+    }
+    if (btnState[i] && b.hold && !btnHoldSent[i] && now - btnChanged[i] >= HOLD_MS) {
+      sendButton(b.hold);                           // held: send once, ignore the release
+      btnHoldSent[i] = true;
     }
   }
 

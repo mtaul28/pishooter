@@ -163,3 +163,40 @@ class ConfigSanitiserTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GpioButtonTests(unittest.IsolatedAsyncioTestCase):
+    """The multifunction SELECT on Pi GPIO: tap = select, hold = select_hold (release ignored)."""
+
+    async def test_select_tap_and_hold(self):
+        import sys
+        import types
+
+        made = {}
+
+        class FakeButton:
+            def __init__(self, pin, **kw):
+                self.pin, self.kw = pin, kw
+                self.when_pressed = self.when_held = self.when_released = None
+                made[pin] = self
+
+            def close(self):
+                pass
+
+        fake = types.ModuleType("gpiozero")
+        fake.Button = FakeButton
+        events = []
+        loop = asyncio.get_running_loop()
+        mgr = InputManager(loop, events.append, lambda s: None)
+        with mock.patch.dict(sys.modules, {"gpiozero": fake}), mock.patch.object(sys, "platform", "linux"):
+            mgr._start_gpio({"enabled": True, "pins": {"up": 17, "down": 27, "select": 22}})
+        sel, up = made[22], made[17]
+        self.assertEqual(sel.kw.get("hold_time"), 0.7)
+        # tap
+        sel.when_pressed(); sel.when_released()
+        # hold then release
+        sel.when_pressed(); sel.when_held(); sel.when_released()
+        up.when_pressed()
+        await asyncio.sleep(0.05)
+        self.assertEqual([e["name"] for e in events], ["select", "select_hold", "up"])
+        await mgr.stop()

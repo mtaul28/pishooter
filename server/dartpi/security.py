@@ -105,7 +105,7 @@ class Guard:
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 CODE_RE = re.compile(
     r"^(MISS|SB|DB|(SO|SI|S|D|T)([1-9]|1[0-9]|20)"
-    r"|BTN:(next|undo|miss|menu|select|back|up|down|left|right))$"
+    r"|BTN:(next|undo|miss|menu|select|select_hold|back|up|down|left|right))$"
 )
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 BAUDS = {9600, 19200, 38400, 57600, 115200, 230400, 250000, 500000, 1000000}

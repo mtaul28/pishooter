@@ -33,12 +33,23 @@ export function ensureFocus() {
   if (!els.includes(document.activeElement)) focusFirst();
 }
 
-// Move focus to the nearest focusable element in a direction.
+function focusEl(el) {
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+// Move focus. UP/DOWN walk every item in on-screen order (wrapping), so the whole UI works
+// with the G3's UP / DOWN / SELECT buttons. LEFT/RIGHT jump to the nearest item that way.
 export function nav(dir) {
   const els = focusables();
   if (!els.length) return false;
   const cur = document.activeElement;
   if (!els.includes(cur)) { focusFirst(); return true; }
+  if (dir === 'up' || dir === 'down') {
+    const i = els.indexOf(cur);
+    focusEl(els[(i + (dir === 'down' ? 1 : -1) + els.length) % els.length]);
+    return true;
+  }
   const r = cur.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   let best = null, bestScore = Infinity;
@@ -55,9 +66,29 @@ export function nav(dir) {
     const score = main + cross * 2.5;
     if (score < bestScore) { bestScore = score; best = el; }
   }
-  if (best) {
-    best.focus({ preventScroll: true });
-    best.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (best) { focusEl(best); return true; }
+  return false;
+}
+
+// ---- option rows (setup & settings) ----------------------------------------------------------
+// SELECT on an option row enters edit mode: UP/DOWN change the value, SELECT (or BACK) leaves it.
+// LEFT/RIGHT change the value directly; a mouse click or tap steps to the next value.
+export const optEdit = { key: null };
+
+export function optionAction(a, attr, cycle) {
+  const el = document.activeElement;
+  const key = el && el.dataset ? el.dataset[attr] : null;
+  if (!key) { optEdit.key = null; return false; }
+  if (a === 'select') {
+    optEdit.key = optEdit.key === key ? null : key;
+    el.classList.toggle('editing', optEdit.key === key);
+    return true;
+  }
+  if (a === 'left' || a === 'right') { cycle(key, a === 'left' ? -1 : 1); return true; }
+  if (optEdit.key === key && (a === 'up' || a === 'down')) { cycle(key, a === 'up' ? 1 : -1); return true; }
+  if (optEdit.key && (a === 'back' || a === 'select_hold')) {
+    optEdit.key = null;
+    el.classList.remove('editing');
     return true;
   }
   return false;
@@ -121,17 +152,21 @@ export function modalAction(action) {
   if (m.onAction && m.onAction(action)) return true;
   if (['up', 'down', 'left', 'right'].includes(action)) { nav(action); return true; }
   if (action === 'select' || action === 'next') { activate(); return true; }
-  if (action === 'back' || action === 'menu') { m.close(null); return true; }
+  if (action === 'back' || action === 'menu' || action === 'select_hold') { m.close(null); return true; }
   return true;
 }
 
 // ---- on-screen keyboard prompt ---------------------------------------------------
 const KEYS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM', '1234567890'];
+// Arcade-style letter spinner for the UP / DOWN / SELECT buttons.
+const SPIN = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ' ', ...'0123456789', '⌫'];
 
 export function prompt({ title, value = '', max = 16 }) {
   let val = value;
   let self = null;
+  let spinning = false; // true once UP/DOWN are used: SELECT then means "next letter"
   const html = `<input class="osk-input" maxlength="${max}" value="${esc(value)}" spellcheck="false" autocomplete="off">
+    <div class="osk-hint">Buttons: UP/DOWN pick a letter · SELECT next letter (on ⌫: go back a letter) · hold SELECT when done</div>
     <div class="osk">${KEYS.map((row) => `<div class="osk-row">${[...row].map((k) => `<button class="key" data-f data-k="${k}">${k}</button>`).join('')}</div>`).join('')}
     <div class="osk-row"><button class="key wide" data-f data-k="SPACE">Space</button><button class="key wide" data-f data-k="DEL">⌫ Delete</button></div></div>`;
   return modal({
@@ -140,10 +175,12 @@ export function prompt({ title, value = '', max = 16 }) {
     onMount(el, entry) {
       self = entry;
       const input = el.querySelector('.osk-input');
-      input.addEventListener('input', () => { val = input.value; });
+      input.addEventListener('input', () => { val = input.value; spinning = false; });
       el.querySelector('.osk').addEventListener('click', (e) => {
         const k = e.target.closest('[data-k]');
         if (!k) return;
+        spinning = false;
+        val = val.replace(/⌫/g, '');
         const key = k.dataset.k;
         if (key === 'DEL') val = val.slice(0, -1);
         else if (key === 'SPACE') val = (val + ' ').slice(0, max);
@@ -153,14 +190,30 @@ export function prompt({ title, value = '', max = 16 }) {
       setTimeout(() => input.focus(), 30);
     },
     onAction(a) {
-      // Enter while typing in the text box confirms.
-      if (a === 'select' && document.activeElement && document.activeElement.classList.contains('osk-input')) {
-        self.close('ok');
+      const input = self.el.querySelector('.osk-input');
+      if (a === 'select_hold') { self.close('ok'); return true; }
+      if (document.activeElement !== input) return false;
+      if (a === 'up' || a === 'down') {
+        spinning = true;
+        if (!val) val = 'A'; // first letter
+        else {
+          const i = SPIN.indexOf(val.slice(-1).toUpperCase());
+          val = val.slice(0, -1) + SPIN[(Math.max(i, 0) + (a === 'up' ? 1 : -1) + SPIN.length) % SPIN.length];
+        }
+        input.value = val;
+        return true;
+      }
+      if (a === 'select') {
+        if (!spinning) { self.close('ok'); return true; } // typed on a keyboard: Enter confirms
+        // On ⌫: step back one letter (it stays editable). Otherwise start the next letter.
+        if (val.endsWith('⌫')) val = val.slice(0, -1);
+        else if (val && val.length < max) val += 'A';
+        input.value = val;
         return true;
       }
       return false;
     },
-  }).then((r) => (r === 'ok' ? val.trim() : null));
+  }).then((r) => (r === 'ok' ? val.replace(/⌫/g, '').trim() : null));
 }
 
 // ---- flashes (big animated centre text) -----------------------------------------

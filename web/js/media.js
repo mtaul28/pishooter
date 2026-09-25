@@ -30,6 +30,38 @@ function playSound(src) {
   return a;
 }
 
+// Fit a <video> over the element matching its anchor selector. Selectors (not elements) are
+// kept because the game screen re-renders its boxes, and the window may be resized mid-clip.
+function place(v) {
+  const a = v.dataset.anchor && document.querySelector(v.dataset.anchor);
+  if (!a) return;
+  const r = a.getBoundingClientRect();
+  v.style.left = `${r.left + r.width / 2}px`;
+  v.style.top = `${r.top + r.height / 2}px`;
+  v.style.height = `${r.height * 0.96}px`;
+  v.style.maxWidth = `${r.width * 0.96}px`;
+}
+
+window.addEventListener('resize', () => layer() && layer().querySelectorAll('video.anchored').forEach(place));
+
+// A <video> fitted inside an on-screen element (Temp Score box, a player's score box...).
+function fittedVideo(src, anchor, cls) {
+  const v = document.createElement('video');
+  v.className = cls + (anchor ? ' anchored' : '');
+  if (anchor) {
+    v.dataset.anchor = anchor;
+    place(v);
+  }
+  v.src = src;
+  v.muted = true;
+  v.autoplay = true;
+  v.playsInline = true;
+  v.addEventListener('ended', () => v.remove());
+  v.addEventListener('error', () => v.remove());
+  layer().appendChild(v);
+  return v;
+}
+
 function finish() {
   if (!current) return;
   clearTimeout(current.timer);
@@ -116,32 +148,35 @@ export const media = {
     return list.length ? pick(list) : null;
   },
 
-  // Quick animation for a single dart, e.g. T20. Fitted inside `anchor` (the arcade layout's
-  // Temp Score box, as on the G3) when given, otherwise mid-screen. Replaced by the next dart.
+  // Quick animation for a single dart, e.g. T20. Fitted inside the element matching the `anchor`
+  // selector (the arcade layout's Temp Score box, as on the G3), otherwise mid-screen.
+  // Replaced by the next dart.
   // Returns the <video> element so the caller can react when it ends.
   hit(code, anchor = null) {
     const entry = this.enabled() && store.settings.hitAnims !== false && pack.hits && pack.hits[code];
     const src = entry && url(entry.video);
     if (!src || current) return false;
     this.hideHit();
-    const v = document.createElement('video');
-    v.className = 'fx-hit' + (anchor ? ' anchored' : '');
-    if (anchor) {
-      const r = anchor.getBoundingClientRect();
-      v.style.left = `${r.left + r.width / 2}px`;
-      v.style.top = `${r.top + r.height / 2}px`;
-      v.style.height = `${r.height * 0.96}px`;
-      v.style.maxWidth = `${r.width * 0.96}px`;
-    }
-    v.src = src;
-    v.muted = true;
-    v.autoplay = true;
-    v.playsInline = true;
-    v.addEventListener('ended', () => v.remove());
-    v.addEventListener('error', () => v.remove());
-    layer().appendChild(v);
+    const v = fittedVideo(src, anchor, 'fx-hit');
     playSound(url(entry.sound));
     return v;
+  },
+
+  // An event clip played inside an element (by selector) instead of full-screen, e.g. Gotcha's
+  // 3-2-1 countdown in the victim's score box. Returns the <video>, or null without a clip.
+  playIn(event, anchor) {
+    if (!this.has(event) || !anchor) return null;
+    const entry = pick(pack.events[event]);
+    const src = url(entry.video);
+    if (!src) return null;
+    const v = fittedVideo(src, anchor, 'fx-box');
+    playSound(url(entry.sound));
+    return v;
+  },
+
+  // Re-fit anchored clips after the screen re-renders.
+  reposition() {
+    layer().querySelectorAll('video.anchored').forEach(place);
   },
 
   hideHit() {
@@ -152,6 +187,7 @@ export const media = {
   clear() {
     queue = [];
     this.hideHit();
+    layer().querySelectorAll('.fx-box').forEach((v) => v.remove());
     if (current) {
       const c = current;
       current = null;

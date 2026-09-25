@@ -16,7 +16,9 @@ DEFAULT_CONFIG = {
     "gpio": {
         "enabled": False,
         # BCM pin numbers -> action. Buttons wire between the pin and GND.
-        "pins": {"next": 17, "undo": 27, "miss": 22, "menu": 23},
+        # G3-style panel: UP, DOWN and a multifunction SELECT (tap = select/player change,
+        # hold = back/game menu), plus an optional bounce-out/undo button.
+        "pins": {"up": 17, "down": 27, "select": 22, "undo": 23},
     },
     "ui": {},
 }

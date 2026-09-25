@@ -2,7 +2,7 @@
 import { app } from '../main.js';
 import { GAMES, TILES, defaultOptions, Match } from '../engine/registry.js';
 import { store } from '../store.js';
-import { esc, modal, prompt, toast, focusFirst } from '../ui/dom.js';
+import { esc, optEdit, optionAction, modal, prompt, toast, focusFirst } from '../ui/dom.js';
 import { audio } from '../audio.js';
 
 let tile, def, options, roster, teams;
@@ -32,12 +32,12 @@ function sidesFromRoster() {
 function optionRows() {
   const rows = def.options.map((o) => {
     const c = o.choices.find((x) => x[0] === options[o.key]) || o.choices[0];
-    return `<button class="opt-row" data-f data-opt="${o.key}">
+    return `<button class="opt-row${optEdit.key === o.key ? ' editing' : ''}" data-f data-opt="${o.key}">
       <span class="opt-label">${esc(o.label)}</span>
       <span class="opt-val"><i>‹</i>${esc(c[1])}<i>›</i></span></button>`;
   });
   if (def.teams) {
-    rows.push(`<button class="opt-row" data-f data-opt="__teams">
+    rows.push(`<button class="opt-row${optEdit.key === '__teams' ? ' editing' : ''}" data-f data-opt="__teams">
       <span class="opt-label">Play as</span>
       <span class="opt-val"><i>‹</i>${teams ? '2 Teams' : 'Individuals'}<i>›</i></span></button>`);
   }
@@ -174,6 +174,7 @@ function start() {
 
 export default {
   enter({ tileId }) {
+    optEdit.key = null;
     tile = TILES.find((t) => t.id === tileId);
     def = GAMES[tile.game];
     const saved = store.lastSetup(tile.id);
@@ -188,8 +189,7 @@ export default {
   },
 
   action(a) {
-    const el = document.activeElement;
-    if ((a === 'left' || a === 'right') && el && el.dataset.opt) { cycle(el.dataset.opt, a === 'left' ? -1 : 1); return true; }
+    if (optionAction(a, 'opt', cycle)) return true;
     if (a === 'next') { start(); return true; }
     return false;
   },

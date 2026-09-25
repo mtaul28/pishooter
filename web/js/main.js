@@ -32,12 +32,14 @@ export const app = {
     this.screen.enter(params);
   },
 
-  // Unified actions: up down left right select back next undo miss menu
+  // Unified actions: up down left right select select_hold back next undo miss menu.
+  // A G3-style panel needs only UP, DOWN and a multifunction SELECT (hold = back / game menu).
   action(a) {
     audio.unlock();
     if (attract.poke()) return; // the input only woke the machine up
     if (ui.modalOpen()) { ui.modalAction(a); return; }
     if (this.screen.action && this.screen.action(a)) return;
+    if (a === 'select_hold') a = 'back';
     if (['up', 'down', 'left', 'right'].includes(a)) { if (ui.nav(a)) audio.play('nav'); return; }
     if (a === 'select' || a === 'next') { ui.activate(); return; }
     if (a === 'back' || a === 'menu') { if (this.screen.back) this.screen.back(); else if (this.name !== 'home') this.go('home'); }
@@ -83,6 +85,11 @@ const CODEMAP = {
   KeyN: 'next', KeyU: 'undo', KeyM: 'miss', KeyZ: 'undo',
 };
 
+// SELECT keys act on release so that holding them can mean "select_hold" (like the G3 button).
+const HOLD_KEYS = new Set(['Enter', 'NumpadEnter', 'Space', 'Numpad5']);
+const HOLD_MS = 700;
+let holdTimer = null;
+
 document.addEventListener('keydown', (e) => {
   const inText = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT');
   if (inText && !['Enter', 'NumpadEnter', 'Escape', 'ArrowUp', 'ArrowDown'].includes(e.code)) return;
@@ -90,8 +97,24 @@ document.addEventListener('keydown', (e) => {
   const a = CODEMAP[e.code];
   if (!a) return;
   e.preventDefault();
+  if (HOLD_KEYS.has(e.code)) {
+    if (e.repeat || holdTimer) return;
+    holdTimer = setTimeout(() => { holdTimer = 'fired'; app.action('select_hold'); }, HOLD_MS);
+    return;
+  }
   if (e.repeat && !['up', 'down', 'left', 'right'].includes(a)) return;
   app.action(a);
+});
+
+document.addEventListener('keyup', (e) => {
+  if (!HOLD_KEYS.has(e.code) || !holdTimer) return;
+  e.preventDefault();
+  if (holdTimer !== 'fired') {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    app.action('select');
+  }
+  holdTimer = null;
 });
 
 // Dev helpers for the browser console: dart('T20'), dartpi.action('next').

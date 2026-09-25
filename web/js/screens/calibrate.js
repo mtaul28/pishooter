@@ -9,11 +9,14 @@ import { CALIBRATION_ORDER, describeCode, parseHit, shortLabel } from '../engine
 import { boardSVG } from '../ui/board.js';
 import { esc, confirm, toast, focusFirst } from '../ui/dom.js';
 
+// Board buttons arrive as single contacts (no press/release), so SELECT can't be held here:
+// a separate MENU button covers "back / game menu".
 const BUTTON_STEPS = [
-  ['next', 'NEXT PLAYER'],
+  ['up', 'UP'],
+  ['down', 'DOWN'],
+  ['select', 'SELECT / PLAYER CHANGE'],
+  ['menu', 'MENU / BACK'],
   ['undo', 'UNDO / BOUNCE-OUT'],
-  ['miss', 'MISS'],
-  ['menu', 'MENU'],
 ];
 
 let mode = 'wizard';

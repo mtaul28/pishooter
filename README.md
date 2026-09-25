@@ -45,14 +45,24 @@ from the browser console with `dart('T20')`, `dart('DB')` or `dart('MISS')`.
 
 ## Controls
 
-Every action can come from a physical button, a keyboard or numpad, a touch, or the dartboard itself.
+Like a Bullshooter G3, the whole machine runs on three buttons: **UP**, **DOWN** and a multifunction **SELECT**.
+
+| | UP / DOWN | SELECT (tap) | SELECT (hold) |
+|---|---|---|---|
+| Menus | Step through the items in order (wraps around) | Choose | Back |
+| Option rows | Change the value while editing | Start / finish editing the row | Back |
+| During a game | UP = undo last dart (bounce-out) · DOWN = miss | Player change / continue | Game menu |
+| Name entry | Spin the current letter (A–Z, 0–9, space, ⌫) | Next letter (on ⌫: step back one) | Done |
+
+Wire them to the Pico (see [docs/HARDWARE.md](docs/HARDWARE.md)) or to the Pi's GPIO pins. A USB arcade-button encoder or keyboard works too:
 
 | Action | Keyboard | Numpad | Board (in menus) |
 |---|---|---|---|
-| Move | Arrow keys | 8 / 2 / 4 / 6 | 20 up · 3 down · 11 left · 6 right |
-| Select | Enter / Space | Enter / 5 | Bull |
-| Next player | Enter / Space / N | + | |
-| Undo / bounce-out | Backspace / U / Delete | − | |
+| Up / down | ↑ / ↓ | 8 / 2 | 20 / 3 |
+| Left / right | ← / → | 4 / 6 | 11 / 6 |
+| Select (hold = back / game menu) | Enter or Space | Enter or 5 | Bull |
+| Next player | N | + | |
+| Undo / bounce-out | Backspace · U · Delete | − | |
 | Miss | M | 0 or * | |
 | Menu / back | Esc | / | |
 

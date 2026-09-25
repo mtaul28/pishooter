@@ -253,8 +253,26 @@ class InputManager:
             return
         for name, pin in (gcfg.get("pins") or {}).items():
             try:
-                b = Button(int(pin), pull_up=True, bounce_time=0.03)
-                b.when_pressed = lambda n=name: self._emit({"kind": "button", "name": n})
+                if name == "select":
+                    # Multifunction SELECT: tap = "select" (on release), hold = "select_hold".
+                    b = Button(int(pin), pull_up=True, bounce_time=0.03, hold_time=0.7)
+                    state = {"held": False}
+
+                    def on_press(state=state):
+                        state["held"] = False
+
+                    def on_hold(state=state):
+                        state["held"] = True
+                        self._emit({"kind": "button", "name": "select_hold"})
+
+                    def on_release(state=state):
+                        if not state["held"]:
+                            self._emit({"kind": "button", "name": "select"})
+
+                    b.when_pressed, b.when_held, b.when_released = on_press, on_hold, on_release
+                else:
+                    b = Button(int(pin), pull_up=True, bounce_time=0.03)
+                    b.when_pressed = lambda n=name: self._emit({"kind": "button", "name": n})
                 self._buttons.append(b)
             except Exception as e:
                 log.warning("GPIO %s on pin %s failed: %s", name, pin, e)

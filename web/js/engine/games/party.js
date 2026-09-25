@@ -318,8 +318,8 @@ export class Gotcha extends Game {
     if (ns === this.goal) { this.finish(s.cur); return ev; }
     s.sides.forEach((x, i) => {
       if (i !== s.cur && ns > 0 && x.score === ns) {
+        ev.push({ type: 'gotcha', side: i, name: x.name, from: x.score });
         x.score = 0;
-        ev.push({ type: 'gotcha', side: i, name: x.name });
       }
     });
     return ev;

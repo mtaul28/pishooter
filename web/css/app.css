@@ -130,6 +130,14 @@ small { opacity: 0.7; font-size: 0.75em; }
 .opt-val { font-weight: 800; white-space: nowrap; }
 .opt-val i { font-style: normal; color: var(--muted); padding: 0 0.6rem; opacity: 0.5; }
 .opt-row:focus .opt-val i { opacity: 1; color: var(--focus); }
+/* edit mode (SELECT on a row): UP/DOWN change the value */
+.opt-row.editing { background: rgba(255, 224, 102, 0.14); }
+.opt-row.editing .opt-val { color: var(--focus); }
+.opt-row.editing .opt-val i { font-size: 0; }
+.opt-row.editing .opt-val i::before { font-size: 1.1rem; color: var(--focus); opacity: 1; }
+.opt-row.editing .opt-val i:first-child::before { content: '▲'; }
+.opt-row.editing .opt-val i:last-child::before { content: '▼'; }
+.osk-hint { color: var(--muted); font-size: 0.85rem; margin: -0.5rem 0 0.8rem; }
 
 /* ---- setup ----------------------------------------------------------------------------------- */
 .setup { display: grid; grid-template-rows: auto 1fr auto; height: 100%; }
@@ -517,6 +525,9 @@ small { opacity: 0.7; font-size: 0.75em; }
 /* per-dart animation playing inside the Temp Score box (size set from the box in media.js) */
 .fx-hit.anchored { transform: translate(-50%, -50%); width: auto; }
 .ar-temp.animating .t-label, .ar-temp.animating .t-val { visibility: hidden; }
+.ar-box.animating > * { visibility: hidden; }
+/* event clip playing inside a player's score box (e.g. Gotcha); position set in media.js */
+.fx-box { position: absolute; transform: translate(-50%, -50%); width: auto; }
 
 /* keep the status pill out of the way during play unless the board is disconnected */
 #app.screen-game ~ #hw.on, #app.screen-game ~ #hw.sim { display: none; }

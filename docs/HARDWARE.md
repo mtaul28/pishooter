@@ -28,7 +28,7 @@ two ways to connect a board:
 | Micro-USB cable | Pico to Pi. It carries power and data. |
 | Ribbon breakout | Two FFC/FPC connectors or breakouts matching the membrane tails. You can also re-use the board's original connectors, see step 3. |
 | Jumper wires, perfboard | |
-| Optional: 2–4 arcade buttons | NEXT PLAYER, UNDO (bounce-out), MISS, MENU. |
+| 3 arcade buttons (+1 optional) | UP, DOWN and SELECT / PLAYER CHANGE, like a G3. Optionally add UNDO (bounce-out). |
 | Optional: SW-420 vibration sensor module | Mounted on the catch ring, it counts darts that miss the board. |
 | Optional: USB numeric keypad | A cheap, complete controller (see *Controls* in the README). |
 
@@ -81,10 +81,10 @@ Default pins (edit `firmware/dartpi_matrix/dartpi_matrix.ino` to change):
 | Pico pin | Use |
 |---|---|
 | GP0 – GP19 | Matrix lines 0–19. Connect **every** ribbon line to one of these, in any order. Leave any extra pins unconnected. |
-| GP20 | Button **NEXT PLAYER** (other leg to GND) |
-| GP21 | Button **UNDO / BOUNCE-OUT** (other leg to GND) |
-| GP22 | Button **MISS** (other leg to GND) |
-| GP26 | Button **MENU** (other leg to GND) |
+| GP20 | Button **UP** (other leg to GND) |
+| GP21 | Button **DOWN** (other leg to GND) |
+| GP22 | Button **SELECT / PLAYER CHANGE**, multifunction: tap = select, hold ≥ 0.7 s = back / game menu |
+| GP26 | Optional button **UNDO / BOUNCE-OUT** (other leg to GND) |
 | GP27 | Optional SW-420 vibration sensor `DO` pin (sensor VCC → 3V3, GND → GND) |
 
 ```
@@ -93,7 +93,7 @@ Default pins (edit `firmware/dartpi_matrix/dartpi_matrix.ino` to change):
  │  segments =  │════════════════▶│ GP0 … GP7        │═══════════▶│ USB port │
  │  switches at │  tail B (9-12)  │ GP8 … GP19       │            └──────────┘
  │  A × B cross │════════════════▶│                  │
- └──────────────┘                 │ GP20-22,26 ◀─ buttons ─ GND
+ └──────────────┘                 │ GP20-22,26 ◀─ UP/DOWN/SELECT/UNDO ─ GND
                                   │ GP27 ◀─ vibration sensor (optional)
                                   └──────────────────┘
 ```
@@ -107,7 +107,7 @@ Default pins (edit `firmware/dartpi_matrix/dartpi_matrix.ino` to change):
 3. Open `firmware/dartpi_matrix/dartpi_matrix.ino`.
 4. Select **Tools → Board → Raspberry Pi Pico** (or Pico 2).
 5. Hold **BOOTSEL** while you plug the Pico in (first time only), then click **Upload**.
-6. Open **Serial Monitor** at 115200 baud. You should see `READY dartpi-matrix 1.0 20`.
+6. Open **Serial Monitor** at 115200 baud. You should see `READY dartpi-matrix 1.1 20`.
    Press a segment with a dart tip and you'll see a line such as `H 3 12`.
 
 If nothing appears when you press segments, check the ribbon connection first.
@@ -125,12 +125,13 @@ If nothing appears when you press segments, check the ribbon connection first.
 4. **Settings → Test board**: throw a few darts and check each one shows the right segment.
 
 If the board has its own buttons, they are usually on the same membrane. Use
-**Settings → Learn board buttons** to map them to NEXT, UNDO, MISS and MENU.
+**Settings → Learn board buttons** to map them to UP, DOWN, SELECT, MENU and UNDO.
+Board buttons report a single contact and can't be held, so map one of them to MENU for "back".
 
 ### 7. Buttons and controls (pick any combination)
 
 * **Firmware buttons** on the Pico pins above. They work immediately.
-* **Pi GPIO buttons** between a GPIO pin and GND: BCM 17 = next, 27 = undo, 22 = miss, 23 = menu.
+* **Pi GPIO buttons** between a GPIO pin and GND: BCM 17 = UP, 27 = DOWN, 22 = SELECT (tap/hold), 23 = UNDO.
   Turn them on in **Settings → Pi GPIO buttons**. Change the pins in `~/.dartpi/config.json`.
 * **The board's own buttons** through *Learn board buttons*.
 * **USB keyboard or numpad**. See the controls table in the README.

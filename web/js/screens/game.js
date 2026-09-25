@@ -13,6 +13,10 @@ let lastFlashCode = null;
 let autoTimer = null;
 let autoLeft = 0;
 let pendingHit = null; // code of the dart whose hit animation plays after the next render
+let pendingBoxFx = []; // [{ event, side }] clips to play inside player score boxes after the next render
+const boxAnimating = new Set(); // sides whose score box is showing a clip (its text is hidden)
+// The Temp Score box hides its text while a hit clip is actually on screen.
+const hitPlaying = () => !!document.querySelector('#layer-media video.fx-hit');
 let background = null; // pack background chosen for this match
 
 const arcade = () => store.settings.layout !== 'classic';
@@ -128,7 +132,7 @@ function banner() {
 
 // ---- arcade (G3-style) layout ---------------------------------------------------------------------
 // Player boxes down both sides, header across the top, play area in the middle, a dart ticker
-// along the bottom (each dart's animation plays over its slot) and a temp-score box.
+// along the bottom, and a Temp Score box where each dart's hit animation plays.
 const DART_ICON = `<svg class="dart-icon" viewBox="0 0 120 24" aria-hidden="true"><path d="M2 12 L22 10 L22 14 Z" fill="#cfd6e6"/>
   <rect x="22" y="9" width="44" height="6" rx="3" fill="#8a93a8"/><rect x="30" y="8" width="26" height="8" rx="2" fill="#c9a54a"/>
   <rect x="66" y="10.5" width="22" height="3" fill="#cfd6e6"/><path d="M86 12 L118 1 L112 12 L118 23 Z" fill="#e3263f"/></svg>`;
@@ -165,7 +169,7 @@ function arcadeBox(i) {
   const won = g.finished && g.s.winners.includes(i);
   const member = sd.members.length > 1 ? `<div class="ab-member">${esc(sd.members[sd.memberIdx].name)}</div>` : '';
   const score = String(g.sideScore(i));
-  return `<div class="ar-box${up ? ' up' : ''}${sd.out ? ' out' : ''}${won ? ' won' : ''}">
+  return `<div class="ar-box${up ? ' up' : ''}${sd.out ? ' out' : ''}${won ? ' won' : ''}${boxAnimating.has(i) ? ' animating' : ''}" data-side="${i}">
     <div class="ab-name">${esc(sd.name)}</div>${member}
     <div class="ab-score${score.length > 4 ? ' long' : ''}">${esc(score)}</div>${legDots(i)}</div>`;
 }
@@ -235,7 +239,7 @@ function renderArcade() {
       <div class="ar-logo"><div class="logo">DART<span>PI</span></div>
         <div class="ar-btns"><button data-act="undo" title="Undo">↶</button><button data-act="miss" title="Miss">✕</button><button data-act="next" title="Next">▶</button><button data-act="menu" title="Menu">☰</button></div></div>
       ${arcadeTicker()}
-      <div class="ar-temp"><div class="t-label">Temp Score</div><div class="t-val${temp.length > 4 ? ' long' : ''}">${esc(temp)}</div></div>
+      <div class="ar-temp${hitPlaying() ? ' animating' : ''}"><div class="t-label">Temp Score</div><div class="t-val${temp.length > 4 ? ' long' : ''}">${esc(temp)}</div></div>
     </div>`;
   bindGame();
 }
@@ -251,16 +255,27 @@ function bindGame() {
       if (seg) app.dart(parseHit(seg.dataset.code));
     });
   }
+  // Clips that play inside a player's score box (Gotcha). The box re-renders when done.
+  media.reposition();
+  for (const { event, side } of pendingBoxFx.splice(0)) {
+    const v = media.playIn(event, `.ar-box[data-side="${side}"]`);
+    if (!v) { boxAnimating.delete(side); continue; }
+    const done = () => { if (boxAnimating.delete(side)) render(); };
+    v.addEventListener('ended', done);
+    v.addEventListener('error', done);
+  }
   // Play the latest dart's animation inside the Temp Score box (arcade, as on the G3) or
   // mid-screen (classic). The box's own score is hidden until the animation finishes.
   if (pendingHit) {
     const code = pendingHit;
     pendingHit = null;
-    const box = arcade() ? app.root.querySelector('.ar-temp') : null;
-    const v = media.hit(code, box);
-    if (v && box) {
-      box.classList.add('animating');
-      const done = () => box.classList.remove('animating');
+    const v = media.hit(code, arcade() ? '.ar-temp' : null);
+    if (v && arcade()) {
+      app.root.querySelector('.ar-temp').classList.add('animating');
+      const done = () => {
+        const box = app.root.querySelector('.ar-temp');
+        if (box && !hitPlaying()) box.classList.remove('animating');
+      };
       v.addEventListener('ended', done);
       v.addEventListener('error', done);
     }
@@ -333,7 +348,8 @@ function handle(events) {
       case 'hit':
         lastFlashCode = e.hit.ring === 'MISS' ? null : physicalCode(e.hit);
         audio.play(hitSound(e.hit));
-        pendingHit = e.hit.dead ? null : physicalCode(e.hit);
+        // Like the G3, show what was hit even when it doesn't score (e.g. a 12 in cricket).
+        pendingHit = physicalCode(e.hit);
         break;
       case 'bust':
         big = true;
@@ -365,6 +381,12 @@ function handle(events) {
         audio.say(`${e.name} is out`);
         break;
       case 'gotcha':
+        // Arcade: the 3-2-1 GOTCHA clip plays in the victim's score box, then it shows 0.
+        if (arcade() && media.has('gotcha')) {
+          boxAnimating.add(e.side);
+          pendingBoxFx.push({ event: 'gotcha', side: e.side });
+          break;
+        }
         if (media.play('gotcha')) break;
         flash('GOTCHA!', { cls: 'award tier2', sub: `${e.name} back to zero` });
         audio.play('award');
@@ -388,6 +410,7 @@ function handle(events) {
       case 'next':
         clearFlashes(); // don't let the previous player's celebrations lag into this turn
         media.clear();
+        boxAnimating.clear();
         lastFlashCode = null;
         audio.play('next');
         announceUp();
@@ -455,6 +478,7 @@ function undo() {
   if (game().undo()) {
     clearFlashes();
     media.clear();
+    boxAnimating.clear();
     audio.play('click');
     lastFlashCode = null;
     save();
@@ -511,11 +535,15 @@ async function pauseMenu() {
 
 function action(a) {
   switch (a) {
+    // G3 panel: SELECT = player change, hold SELECT = game menu, UP = bounce-out/undo, DOWN = miss.
     case 'select':
     case 'next': next(); return true;
+    case 'up':
     case 'undo':
     case 'back': undo(); return true;
+    case 'down':
     case 'miss': app.dart(MISS); return true;
+    case 'select_hold':
     case 'menu': pauseMenu(); return true;
     default: return true; // swallow navigation keys during play
   }
