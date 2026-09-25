@@ -22,6 +22,10 @@ export const DEFAULT_SETTINGS = {
   showBoard: true,      // show the dartboard on the game screen
   clickBoard: true,     // allow clicking/tapping the on-screen board to score
   hitFlash: true,
+  layout: 'arcade',     // game screen: 'arcade' (G3-style) or 'classic'
+  mediaPack: true,      // use the local media pack (award animations) when one is installed
+  hitAnims: true,       // per-dart hit animations from the media pack
+  attractAfter: 180,    // seconds idle on a menu before attract mode; 0 = off
 };
 
 export const store = {

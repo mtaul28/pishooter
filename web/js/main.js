@@ -6,6 +6,8 @@ import { audio } from './audio.js';
 import { parseHit, MISS } from './engine/segments.js';
 import { Match } from './engine/registry.js';
 import * as ui from './ui/dom.js';
+import { media } from './media.js';
+import { attract } from './attract.js';
 import home from './screens/home.js';
 import setup from './screens/setup.js';
 import game from './screens/game.js';
@@ -33,6 +35,7 @@ export const app = {
   // Unified actions: up down left right select back next undo miss menu
   action(a) {
     audio.unlock();
+    if (attract.poke()) return; // the input only woke the machine up
     if (ui.modalOpen()) { ui.modalAction(a); return; }
     if (this.screen.action && this.screen.action(a)) return;
     if (['up', 'down', 'left', 'right'].includes(a)) { if (ui.nav(a)) audio.play('nav'); return; }
@@ -44,6 +47,7 @@ export const app = {
   dart(hit) {
     audio.unlock();
     if (!hit) return;
+    if (attract.poke()) return;
     if (!ui.modalOpen() && this.screen.dart) { this.screen.dart(hit); return; }
     if (store.settings.boardNav) {
       const a = { 20: 'up', 3: 'down', 11: 'left', 6: 'right', 25: 'select' }[hit.number];
@@ -101,7 +105,19 @@ document.addEventListener('pointermove', () => {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => document.body.classList.add('idle'), 4000);
 });
-document.addEventListener('pointerdown', () => audio.unlock(), { capture: true });
+// A tap that wakes attract mode must not also press whatever is underneath it.
+let wokeAt = 0;
+document.addEventListener('pointerdown', (e) => {
+  audio.unlock();
+  if (attract.poke()) {
+    wokeAt = Date.now();
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, { capture: true });
+document.addEventListener('click', (e) => {
+  if (Date.now() - wokeAt < 600) { e.preventDefault(); e.stopPropagation(); }
+}, { capture: true });
 
 // ---- server messages ----------------------------------------------------------------------
 function onMessage(msg) {
@@ -148,6 +164,8 @@ async function loadWithPin() {
 
 async function boot() {
   await loadWithPin();
+  await media.load();
+  attract.init(() => attract.isIdleScreen(app.name) && !ui.modalOpen());
   const hw = document.createElement('div');
   hw.id = 'hw';
   document.body.appendChild(hw);

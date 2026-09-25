@@ -83,6 +83,20 @@ Every action can come from a physical button, a keyboard or numpad, a touch, or 
 2. Register it in `GAMES` in `web/js/engine/registry.js` with its options, and add one or more menu `TILES`.
 3. Add a test to `web/js/tests.js`.
 
+## Media packs (optional)
+
+DartPi's own effects are built in. On your own machine you can also add a local **media pack**. It supplies full-screen award animations with sound (Ton 80, Hat Trick, Bust, Win and others), a hit animation for every segment, an attract-mode loop that plays when the machine sits idle, and backgrounds and fonts for the arcade layout.
+
+Packs live **outside the repository** in `~/.dartpi/media` and are never committed. To build one from a folder of G3-style machine assets:
+
+```bash
+python3 scripts/import_media.py "/path/to/assets" --name "My pack"
+```
+
+The importer needs `ffmpeg` (`sudo apt install ffmpeg`, or `brew install ffmpeg` on a Mac). It converts Ogg Theora videos to WebM, which is required because Chromium can no longer play Theora. It also merges each clip's colour and alpha layers into one transparent video and restores held frames so every clip keeps its original timing. It then writes `pack.json`, which maps files to DartPi events. You can edit that file by hand. Only use assets you have the rights to use.
+
+Everything can be switched on or off in **Settings → Animations**. That includes the pack itself, the dart hit animations and the attract-mode delay. Settings also has a **Game screen layout** choice: **Arcade**, with player boxes down the sides, a dart ticker and a Temp Score box, or **Classic**.
+
 ## Configuration
 
 `~/.dartpi/config.json` holds the input type and serial port, the GPIO button pins and the UI settings. Most of these can be changed in the Settings screen.

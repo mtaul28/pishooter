@@ -15,4 +15,5 @@ if ! "$PY" -c "import aiohttp, serial" >/dev/null 2>&1; then
   "$PY" -m pip install -r "$APP_DIR/server/requirements.txt"
 fi
 cd "$APP_DIR/server"
-exec "$PY" -m dartpi --data "${DARTPI_DATA:-$APP_DIR/.devdata}" "$@"
+# Media packs live outside the repo; share the Pi's default location.
+exec "$PY" -m dartpi --data "${DARTPI_DATA:-$APP_DIR/.devdata}" --media "${DARTPI_MEDIA:-$HOME/.dartpi/media}" "$@"

@@ -17,7 +17,7 @@ echo "==> Installing DartPi from $APP_DIR for user $USER_NAME"
 
 echo "==> System packages"
 sudo apt-get update
-sudo apt-get install -y python3-venv python3-pip python3-gpiozero espeak-ng curl bluez
+sudo apt-get install -y python3-venv python3-pip python3-gpiozero espeak-ng curl bluez ffmpeg
 if ! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1; then
   sudo apt-get install -y chromium || sudo apt-get install -y chromium-browser
 fi

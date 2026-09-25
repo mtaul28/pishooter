@@ -3,6 +3,8 @@ import { app } from '../main.js';
 import { store } from '../store.js';
 import { net } from '../net.js';
 import { audio } from '../audio.js';
+import { media } from '../media.js';
+import { attract } from '../attract.js';
 import { esc, confirm, focusFirst, toast } from '../ui/dom.js';
 
 let ports = [];
@@ -15,12 +17,19 @@ function rows() {
     { section: 'Gameplay' },
     { key: 'autoNext', label: 'Next player', choices: [[0, 'Manual (button)'], [3, 'Auto after 3s'], [5, 'Auto after 5s'], [8, 'Auto after 8s'], [12, 'Auto after 12s']], val: s.autoNext },
     { key: 'boardNav', label: 'Navigate menus with the board', choices: ONOFF, val: s.boardNav },
+    { key: 'layout', label: 'Game screen layout', choices: [['arcade', 'Arcade'], ['classic', 'Classic']], val: s.layout || 'arcade' },
     { key: 'showBoard', label: 'Show dartboard in game', choices: ONOFF, val: s.showBoard },
     { key: 'clickBoard', label: 'Tap on-screen board to score', choices: ONOFF, val: s.clickBoard },
     { section: 'Sound' },
     { key: 'volume', label: 'Volume', choices: Array.from({ length: 11 }, (_, i) => [i / 10, `${i * 10}%`]), val: Math.round(s.volume * 10) / 10 },
     { key: 'sfx', label: 'Sound effects', choices: ONOFF, val: s.sfx },
     { key: 'voice', label: 'Announcer voice', choices: [['auto', 'Auto'], ['browser', 'Browser voice'], ['system', 'System (espeak)'], ['off', 'Off']], val: s.voice },
+    { section: 'Animations' },
+    { key: 'attractAfter', label: 'Attract mode when idle', choices: [[0, 'Off'], [60, 'After 1 min'], [180, 'After 3 min'], [600, 'After 10 min']], val: s.attractAfter },
+    ...(media.installed ? [
+      { key: 'mediaPack', label: `Media pack (${media.name})`, choices: ONOFF, val: s.mediaPack !== false },
+      { key: 'hitAnims', label: 'Dart hit animations', choices: ONOFF, val: s.hitAnims !== false },
+    ] : []),
   ];
   if (net.online && store.input) {
     const portChoices = [['auto', 'Auto-detect'], ...ports.map((p) => [p.device, p.device])];
@@ -57,6 +66,7 @@ function render(focusSel) {
           <h2>Display</h2>
           <button class="btn wide" data-f data-act="fullscreen">⛶ Toggle fullscreen</button>
           <button class="btn wide" data-f data-act="soundtest">🔊 Test sound</button>
+          <button class="btn wide" data-f data-act="attract">🎬 Preview attract mode</button>
           <button class="btn wide" data-f data-act="reload">⟳ Reload app</button>
           ${net.online ? `<h2>System</h2>
           <button class="btn wide danger" data-f data-act="reboot">Restart Raspberry Pi</button>
@@ -85,6 +95,8 @@ async function cycle(key, dir) {
       store.settings[key] = val;
       await store.saveSettings();
       if (key === 'volume') audio.play('hit2');
+      if (key === 'attractAfter') attract.poke();
+      if (key === 'mediaPack') media.applySkin();
     }
   } catch (e) {
     toast('Could not save: ' + e.message);
@@ -111,6 +123,7 @@ async function act(a) {
       audio.say('Game shot, and the match!');
       break;
     case 'reload': location.reload(); break;
+    case 'attract': attract.start(true); break;
     case 'reboot':
     case 'shutdown':
       if (await confirm(a === 'reboot' ? 'Restart the Raspberry Pi?' : 'Shut down the Raspberry Pi?', '', a === 'reboot' ? 'Restart' : 'Shut down')) {

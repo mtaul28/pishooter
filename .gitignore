@@ -3,3 +3,9 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# Media packs are local-only (see scripts/import_media.py); never commit them
+media/
+*.webm
+*.ogv
+*.pnl

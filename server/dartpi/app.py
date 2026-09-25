@@ -206,8 +206,11 @@ async def no_cache(request, handler):
     return resp
 
 
-def create_app(data_dir, web_dir, allowed_hosts=(), pin=None):
+def create_app(data_dir, web_dir, allowed_hosts=(), pin=None, media_dir=None):
     web_dir = Path(web_dir).resolve()
+    # Optional local media pack (award animations, sounds, attract loop); see scripts/import_media.py.
+    media_dir = Path(media_dir or Path(data_dir) / "media").expanduser()
+    media_dir.mkdir(parents=True, exist_ok=True)
     srv = DartServer(Storage(data_dir), web_dir)
     guard = Guard(allowed_hosts, pin)
     app = web.Application(middlewares=[guard.middleware(), no_cache], client_max_size=256 * 1024)
@@ -225,5 +228,6 @@ def create_app(data_dir, web_dir, allowed_hosts=(), pin=None):
     app.router.add_get("/api/ports", srv.ports)
     app.router.add_post("/api/speak", srv.speak)
     app.router.add_post("/api/system", srv.system)
+    app.router.add_static("/media/", media_dir, show_index=False)
     app.router.add_static("/", web_dir, show_index=False)
     return app
