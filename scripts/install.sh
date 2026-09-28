@@ -71,6 +71,23 @@ Exec=env PISHOOTER_URL=http://localhost:$PORT $APP_DIR/scripts/kiosk.sh
 X-GNOME-Autostart-enabled=true
 EOF
 
+echo "==> Display: 1080p at 60 Hz"
+# A Pi 4 can't animate the UI smoothly at 4K (and 4K over HDMI is often only 30 Hz), so ask the
+# desktop (labwc + kanshi) for 1080p60. Left alone if a display layout has already been saved.
+KANSHI="$USER_HOME/.config/kanshi/config"
+if [[ ! -s "$KANSHI" ]]; then
+  mkdir -p "$(dirname "$KANSHI")"
+  cat > "$KANSHI" <<EOF
+# PiShooter: run the TV/monitor at 1080p60. One profile per HDMI port.
+profile hdmi1 {
+	output HDMI-A-1 enable mode 1920x1080@60.000 position 0,0 scale 1.0
+}
+profile hdmi2 {
+	output HDMI-A-2 enable mode 1920x1080@60.000 position 0,0 scale 1.0
+}
+EOF
+fi
+
 if command -v raspi-config >/dev/null 2>&1; then
   echo "==> Boot to desktop with auto-login, disable screen blanking"
   sudo raspi-config nonint do_boot_behaviour B4 || true

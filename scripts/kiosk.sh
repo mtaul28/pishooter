@@ -20,8 +20,11 @@ if [[ -f "$PREFS" ]]; then
   sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"Crashed"/"exit_type":"Normal"/' "$PREFS"
 fi
 
+# Raspberry Pi OS adds --force-renderer-accessibility (for screen readers) to every launch,
+# which rebuilds an accessibility tree on each screen change; a kiosk doesn't need it.
 exec "$BROWSER" \
   --kiosk "$URL" \
+  --disable-renderer-accessibility \
   --noerrdialogs \
   --disable-infobars \
   --disable-session-crashed-bubble \

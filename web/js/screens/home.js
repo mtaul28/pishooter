@@ -7,7 +7,7 @@ import { esc } from '../ui/dom.js';
 import { audio } from '../audio.js';
 import { media } from '../media.js';
 
-const SHOWN = 3; // rows visible above and below the selection
+const SHOWN = 2; // rows visible above and below the selection
 
 // Keywords matched against media-pack still images for the preview panel.
 const ART = { '01': ['x01'], cricket: ['cricket'], party: ['family-fun', 'family'], bermuda: ['bermuda'] };
