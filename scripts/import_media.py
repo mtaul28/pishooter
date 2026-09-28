@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build a DartPi media pack from a folder of G3-style machine assets.
+"""Build a PiShooter media pack from a folder of G3-style machine assets.
 
-Media packs live OUTSIDE the repository (default ~/.dartpi/media) and are only
+Media packs live OUTSIDE the repository (default ~/.pishooter/media) and are only
 used on your own machine. Nothing here is copied into the project.
 
 Expected source layout (any parent folder works, it is searched):
@@ -17,7 +17,7 @@ Browsers can no longer play Ogg Theora, so videos are converted with ffmpeg to
 WebM (VP9), merging the colour and alpha layers into one transparent video.
 
 Usage:
-    python3 scripts/import_media.py SOURCE_DIR [--out ~/.dartpi/media] [--width 960] [--jobs 4]
+    python3 scripts/import_media.py SOURCE_DIR [--out ~/.pishooter/media] [--width 960] [--jobs 4]
 """
 
 import argparse
@@ -30,7 +30,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-# feats/<folder> -> DartPi event id (awards use the ids in web/js/engine/awards.js)
+# feats/<folder> -> PiShooter event id (awards use the ids in web/js/engine/awards.js)
 FEAT_EVENTS = {
     "ton80": "ton80",
     "hton": "highTon",
@@ -51,7 +51,7 @@ FONT_ROLES = {"display": ("franchise",), "score": ("genbas", "gentium"), "ticker
 
 
 def hit_code(folder):
-    """dart/<folder> -> DartPi hit code: s05 -> S5, d20 -> D20, t19 -> T19."""
+    """dart/<folder> -> PiShooter hit code: s05 -> S5, d20 -> D20, t19 -> T19."""
     f = folder.lower()
     if f in ("bull", "dbull", "miss"):
         return {"bull": "SB", "dbull": "DB", "miss": "MISS"}[f]
@@ -263,7 +263,7 @@ class Importer:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source", type=Path, help="folder containing feats/ and/or attract/")
-    ap.add_argument("--out", type=Path, default=Path("~/.dartpi/media"), help="media pack folder (default ~/.dartpi/media)")
+    ap.add_argument("--out", type=Path, default=Path("~/.pishooter/media"), help="media pack folder (default ~/.pishooter/media)")
     ap.add_argument("--width", type=int, default=960, help="max width of award videos (default 960; lower = lighter on a Pi)")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2), help="parallel ffmpeg jobs")
     ap.add_argument("--force", action="store_true", help="re-convert files that already exist")
@@ -277,7 +277,7 @@ def main():
         ap.error("ffmpeg is required (Pi: sudo apt install ffmpeg · Mac: brew install ffmpeg)")
     repo = Path(__file__).resolve().parents[1]
     if out == repo or repo in out.parents:
-        ap.error("keep media packs outside the DartPi repository (e.g. the default ~/.dartpi/media)")
+        ap.error("keep media packs outside the PiShooter repository (e.g. the default ~/.pishooter/media)")
 
     imp = Importer(out, args.width, args.jobs, args.force)
     pack = imp.build(source)

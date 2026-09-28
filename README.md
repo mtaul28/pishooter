@@ -1,9 +1,11 @@
-# DartPi
+# PiShooter G3
 
 An open-source electronic dart machine for the Raspberry Pi, in the style of the
 Arachnid Bullshooter. It uses a real off-the-shelf soft-tip dartboard, read by a
 $4 Raspberry Pi Pico. You play on a TV or monitor, with arcade-style animations,
 sound effects, a voice announcer, awards, player profiles and stats.
+
+*PiShooter G3 is an independent hobby project. It is not affiliated with or endorsed by Arachnid.*
 
 ## Features
 
@@ -24,15 +26,15 @@ sound effects, a voice announcer, awards, player profiles and stats.
 ## Quick start on the Raspberry Pi
 
 1. Flash **Raspberry Pi OS (64-bit, with desktop)** and boot the Pi.
-2. Build the board interface. See **[docs/HARDWARE.md](docs/HARDWARE.md)** for wiring the dartboard to a Pico and flashing `firmware/dartpi_matrix`.
-3. Install DartPi:
+2. Build the board interface. See **[docs/HARDWARE.md](docs/HARDWARE.md)** for wiring the dartboard to a Pico and flashing `firmware/pishooter_matrix`.
+3. Install PiShooter:
    ```bash
-   git clone <this repo> ~/dartpi
-   cd ~/dartpi
+   git clone <this repo> ~/pishooter
+   cd ~/pishooter
    ./scripts/install.sh
    sudo reboot
    ```
-4. The Pi boots into DartPi full-screen. Go to **Settings → Calibrate board** and press each segment once.
+4. The Pi boots into PiShooter full-screen. Go to **Settings → Calibrate board** and press each segment once.
 
 ## Try it on a laptop (no hardware)
 
@@ -75,8 +77,8 @@ Wire them to the Pico (see [docs/HARDWARE.md](docs/HARDWARE.md)) or to the Pi's 
                                                storage, TTS
 ```
 
-* `firmware/dartpi_matrix/`: an Arduino sketch that scans every pair of membrane lines and reports contacts. You don't need to know the board's wiring.
-* `server/dartpi/`: an aiohttp server. It handles USB serial, Bluetooth and GPIO input, maps contacts to segments, stores JSON files in `~/.dartpi`, and provides the announcer through `espeak-ng`.
+* `firmware/pishooter_matrix/`: an Arduino sketch that scans every pair of membrane lines and reports contacts. You don't need to know the board's wiring.
+* `server/pishooter/`: an aiohttp server. It handles USB serial, Bluetooth and GPIO input, maps contacts to segments, stores JSON files in `~/.pishooter`, and provides the announcer through `espeak-ng`.
 * `web/`: the UI, written in dependency-free ES modules.
   * `web/js/engine/`: pure game rules. Each game is a class with hooks, and state is plain JSON, which makes undo, resume and tests simple.
   * `web/js/screens/`: menus, setup, the game screen, results, stats, settings and calibration.
@@ -95,25 +97,25 @@ Wire them to the Pico (see [docs/HARDWARE.md](docs/HARDWARE.md)) or to the Pi's 
 
 ## Media packs (optional)
 
-DartPi's own effects are built in. On your own machine you can also add a local **media pack**. It supplies full-screen award animations with sound (Ton 80, Hat Trick, Bust, Win and others), a hit animation for every segment, an attract-mode loop that plays when the machine sits idle, and backgrounds and fonts for the arcade layout.
+PiShooter's own effects are built in. On your own machine you can also add a local **media pack**. It supplies full-screen award animations with sound (Ton 80, Hat Trick, Bust, Win and others), a hit animation for every segment, an attract-mode loop that plays when the machine sits idle, and backgrounds and fonts for the arcade layout.
 
-Packs live **outside the repository** in `~/.dartpi/media` and are never committed. To build one from a folder of G3-style machine assets:
+Packs live **outside the repository** in `~/.pishooter/media` and are never committed. To build one from a folder of G3-style machine assets:
 
 ```bash
 python3 scripts/import_media.py "/path/to/assets" --name "My pack"
 ```
 
-The importer needs `ffmpeg` (`sudo apt install ffmpeg`, or `brew install ffmpeg` on a Mac). It converts Ogg Theora videos to WebM, which is required because Chromium can no longer play Theora. It also merges each clip's colour and alpha layers into one transparent video and restores held frames so every clip keeps its original timing. It then writes `pack.json`, which maps files to DartPi events. You can edit that file by hand. Only use assets you have the rights to use.
+The importer needs `ffmpeg` (`sudo apt install ffmpeg`, or `brew install ffmpeg` on a Mac). It converts Ogg Theora videos to WebM, which is required because Chromium can no longer play Theora. It also merges each clip's colour and alpha layers into one transparent video and restores held frames so every clip keeps its original timing. It then writes `pack.json`, which maps files to PiShooter events. You can edit that file by hand. Only use assets you have the rights to use.
 
 Everything can be switched on or off in **Settings → Animations**. That includes the pack itself, the dart hit animations and the attract-mode delay. Settings also has a **Game screen layout** choice: **Arcade**, with player boxes down the sides, a dart ticker and a Temp Score box, or **Classic**.
 
 ## Configuration
 
-`~/.dartpi/config.json` holds the input type and serial port, the GPIO button pins and the UI settings. Most of these can be changed in the Settings screen.
-Other files in `~/.dartpi`: `mapping.json` (calibration), `players.json`, and `history.jsonl` (one finished game per line).
+`~/.pishooter/config.json` holds the input type and serial port, the GPIO button pins and the UI settings. Most of these can be changed in the Settings screen.
+Other files in `~/.pishooter`: `mapping.json` (calibration), `players.json`, and `history.jsonl` (one finished game per line).
 
 ## Security
 
 By default the server only listens on the Pi itself. It also refuses requests from other websites, so a web page open in a browser can't call its API or join the live game feed. Anything sent to the server is checked before it's saved.
 
-To use phones or tablets on your network as extra scoreboards, add `--host 0.0.0.0 --pin 1234` (with your own PIN) to `ExecStart` in `/etc/systemd/system/dartpi.service`, then restart the service. Other devices then open `http://<pi-ip>:8080` and enter the PIN once. The server won't start on the network without a PIN, and reboot/shutdown only ever works from the Pi itself. If you reach the Pi by a custom hostname, add `--allow-host dartpi.home`.
+To use phones or tablets on your network as extra scoreboards, add `--host 0.0.0.0 --pin 1234` (with your own PIN) to `ExecStart` in `/etc/systemd/system/pishooter.service`, then restart the service. Other devices then open `http://<pi-ip>:8080` and enter the PIN once. The server won't start on the network without a PIN, and reboot/shutdown only ever works from the Pi itself. If you reach the Pi by a custom hostname, add `--allow-host pishooter.home`.

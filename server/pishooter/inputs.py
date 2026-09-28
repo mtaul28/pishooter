@@ -5,7 +5,7 @@ Every backend reports events through one callback, always on the asyncio loop:
     {"kind": "button", "name": "next"}  a physical button
     {"kind": "miss"}                    the miss/bounce sensor fired
 
-Serial line protocol (see firmware/dartpi_matrix):
+Serial line protocol (see firmware/pishooter_matrix):
     H <a> <b>   contact between matrix lines a and b      -> raw "a-b"
     B <name>    button pressed                           -> button
     M           miss sensor                              -> miss
@@ -20,7 +20,7 @@ import sys
 import threading
 import time
 
-log = logging.getLogger("dartpi.inputs")
+log = logging.getLogger("pishooter.inputs")
 
 # USB vendor ids of common microcontroller boards / USB-serial chips.
 KNOWN_VIDS = {

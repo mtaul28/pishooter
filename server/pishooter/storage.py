@@ -1,4 +1,4 @@
-"""JSON file storage in the data directory (default ~/.dartpi)."""
+"""JSON file storage in the data directory (default ~/.pishooter)."""
 
 import json
 import os

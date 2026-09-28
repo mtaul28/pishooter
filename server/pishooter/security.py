@@ -79,7 +79,7 @@ class Guard:
     def pin_ok(self, request):
         if not self.pin or self.is_local(request):
             return True
-        supplied = request.headers.get("X-DartPi-Pin") or request.query.get("pin", "")
+        supplied = request.headers.get("X-PiShooter-Pin") or request.query.get("pin", "")
         return hmac.compare_digest(supplied.encode(), self.pin.encode())
 
     def middleware(self):

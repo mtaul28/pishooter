@@ -1,4 +1,4 @@
-/* DartPi — arcade style UI. Everything is sized in rem, and the root font size
+/* PiShooter — arcade style UI. Everything is sized in rem, and the root font size
    scales with the viewport so the layout looks the same from 800x480 to 4K. */
 
 :root {
@@ -94,34 +94,14 @@ small { opacity: 0.7; font-size: 0.75em; }
 .loading { display: grid; place-items: center; height: 100%; font-size: 2rem; color: var(--muted); }
 .chip { display: inline-block; background: var(--panel2); border: 1px solid var(--line); border-radius: 1rem; padding: 0.1rem 0.6rem; margin: 0.15rem; font-size: 0.8rem; font-weight: 700; color: var(--gold); }
 
-/* ---- home ---------------------------------------------------------------------------------- */
-.home { display: grid; grid-template-rows: auto auto 1fr auto auto; height: 100%; padding: 0 2rem; }
-.brand { text-align: center; padding: 1.6rem 0 0.6rem; }
+/* ---- logo ---------------------------------------------------------------------------------- */
 .logo { font-size: 4.2rem; font-weight: 900; letter-spacing: 0.08em; font-style: italic;
   background: linear-gradient(180deg, #fff 30%, #9fb0ff); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 0.3rem 1.2rem rgba(80, 110, 255, 0.45)); }
 .logo span { background: linear-gradient(180deg, #ff8a95, var(--red)); -webkit-background-clip: text; background-clip: text; }
+.logo-g3 { display: inline-block; margin-left: 0.25em; padding: 0 0.22em; font-size: 0.42em; vertical-align: 0.95em; font-style: normal; letter-spacing: 0.02em;
+  border-radius: 0.2em; color: #1a1200; background: var(--goldline, linear-gradient(180deg, #fff9b8, #f0c800 45%, #a88700)); -webkit-text-fill-color: #1a1200; }
 .logo-dart { font-style: normal; background: linear-gradient(180deg, var(--gold), #ff8a00); -webkit-background-clip: text; background-clip: text; }
-.brand-sub { color: var(--muted); letter-spacing: 0.4em; text-transform: uppercase; font-size: 0.9rem; }
-.cats { display: flex; justify-content: center; gap: 1rem; padding: 1.2rem 0; }
-.cat { background: transparent; border: 0.15rem solid var(--line); border-radius: 2rem; padding: 0.6rem 1.8rem; font-size: 1.25rem; font-weight: 800; cursor: pointer; color: var(--muted); }
-.cat.active { color: var(--text); }
-.cat-red.active { background: rgba(255, 59, 78, 0.18); border-color: var(--red); }
-.cat-green.active { background: rgba(23, 214, 127, 0.15); border-color: var(--green); }
-.cat-gold.active { background: rgba(255, 201, 64, 0.15); border-color: var(--gold); }
-.cat-blue.active { background: rgba(62, 166, 255, 0.15); border-color: var(--blue); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.1rem; align-content: start; overflow: auto; padding: 0.4rem; }
-.tile { text-align: left; min-height: 8.5rem; padding: 1.1rem 1.3rem; border-radius: 1rem; cursor: pointer;
-  border: 0.15rem solid var(--line); background: linear-gradient(160deg, var(--panel2), var(--panel)); position: relative; overflow: hidden; }
-.tile::after { content: ''; position: absolute; right: -2.5rem; top: -2.5rem; width: 7rem; height: 7rem; border-radius: 50%; opacity: 0.2; }
-.cat-red .tile::after { background: var(--red); }
-.cat-green .tile::after { background: var(--green); }
-.cat-gold .tile::after { background: var(--gold); }
-.cat-blue .tile::after { background: var(--blue); }
-.tile-name { font-size: 1.8rem; font-weight: 900; margin-bottom: 0.4rem; }
-.tile-desc { color: var(--muted); font-size: 0.95rem; line-height: 1.35; }
-.home-foot { display: flex; justify-content: center; gap: 1rem; padding: 1rem 0 0.4rem; }
-.hint-bar { text-align: center; color: var(--muted); font-size: 0.8rem; padding-bottom: 0.6rem; opacity: 0.7; }
 
 /* ---- option rows (setup & settings) --------------------------------------------------- */
 .opt-row { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 1rem;
@@ -409,7 +389,7 @@ small { opacity: 0.7; font-size: 0.75em; }
   grid-template-areas: "left head right" "left main right" "logo ticker temp";
   background: #02030a var(--ar-bg, none) center / cover no-repeat;
 }
-.game.arcade:not([style*="--ar-bg"])::before {
+.game.arcade:not([style*="--ar-bg"])::before, .g3menu:not([style*="--menu-bg"])::before {
   content: ''; position: absolute; inset: 0; z-index: -1;
   background:
     radial-gradient(1.2px 1.2px at 12% 18%, #fff 60%, transparent 62%), radial-gradient(1px 1px at 72% 12%, #cfe0ff 60%, transparent 62%),
@@ -487,7 +467,7 @@ small { opacity: 0.7; font-size: 0.75em; }
 
 /* bottom row */
 .ar-logo { grid-area: logo; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; }
-.ar-logo .logo { font-size: 5.4vh; }
+.ar-logo .logo { font-size: min(5.4vh, 2.7vw); white-space: nowrap; letter-spacing: 0.03em; }
 .ar-btns { display: flex; gap: 0.5vw; }
 .ar-btns button { width: 5vh; height: 5vh; border-radius: 50%; background: rgba(0, 0, 0, 0.6); border: 0.2vh solid #6b7080; color: #dfe3ea; font-size: 2.3vh; cursor: pointer; opacity: 0.75; }
 .ar-btns button:hover { opacity: 1; border-color: #ffe600; }
@@ -532,3 +512,90 @@ small { opacity: 0.7; font-size: 0.75em; }
 /* keep the status pill out of the way during play unless the board is disconnected */
 #app.screen-game ~ #hw.on, #app.screen-game ~ #hw.sim { display: none; }
 #app.screen-game ~ #hw { top: 11.5vh; right: 50%; transform: translateX(50%); }
+
+/* ---- main menu (G3 style) ----------------------------------------------------------------------
+   A drum of bars scrolled with UP / DOWN; the selected bar sits in the middle, lit in its
+   category colour, with a preview screen beside it. */
+.g3menu {
+  position: relative; isolation: isolate; height: 100vh; display: grid; gap: 1.5vh 3vw; padding: 2vh 3vw 1.5vh;
+  grid-template-columns: 42vw minmax(0, 1fr); grid-template-rows: 11vh minmax(0, 1fr) 6vh;
+  grid-template-areas: "head head" "wheel preview" "legend legend";
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.15) 60%, rgba(0, 0, 0, 0.4)),
+    #02030a var(--menu-bg, none) center / cover no-repeat;
+}
+.c-red { --c: #ff3b4e; --c2: #7d0714; }
+.c-green { --c: #17d67f; --c2: #04552f; }
+.c-gold { --c: #ffc940; --c2: #8a5a00; }
+.c-blue { --c: #3ea6ff; --c2: #0a3d7a; }
+.c-violet { --c: #b27bff; --c2: #43187e; }
+.c-teal { --c: #2fe0d0; --c2: #07605a; }
+.c-grey { --c: #b9c0cc; --c2: #3c424c; }
+
+.gm-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; }
+.gm-head .logo { font-size: 7vh; }
+.gm-crumb { font-family: var(--font-display); font-size: 4.6vh; text-transform: uppercase; color: #8d93a0; letter-spacing: 0.04em; }
+.gm-crumb b { color: #fff; font-weight: inherit; }
+.gm-crumb b[class*="c-"] { color: var(--c); text-shadow: 0 0 2vh var(--c); }
+
+.gm-wheel { grid-area: wheel; position: relative; overflow: hidden; cursor: pointer;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent); }
+.gm-band { position: absolute; left: 0; right: 0; top: 50%; height: 15vh; transform: translateY(-50%);
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 230, 120, 0.16), transparent 70%); }
+.gm-item {
+  --a: 0; --y: 0vh;
+  position: absolute; left: 50%; top: 50%; width: 86%; height: 8.6vh;
+  display: flex; align-items: center; justify-content: center;
+  transform: translate(-50%, calc(-50% + var(--y))) skewX(-10deg) scale(calc(1 - var(--a) * 0.09));
+  opacity: calc(1 - var(--a) * 0.24);
+  border: 0.45vh solid transparent; border-radius: 1.2vh;
+  background: var(--panel-fill) padding-box, var(--silver) border-box;
+  box-shadow: inset 0 0.5vh 1.2vh rgba(255, 255, 255, 0.07), 0 0.6vh 1.4vh rgba(0, 0, 0, 0.7);
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.22s, box-shadow 0.22s;
+  overflow: hidden;
+}
+.gm-item.hidden { opacity: 0; pointer-events: none; }
+.gm-label { transform: skewX(10deg); font-family: var(--font-display); font-size: 5.2vh; line-height: 1; text-transform: uppercase;
+  color: #b4bac6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80%; letter-spacing: 0.02em; }
+.gm-label i { font-style: normal; font-size: 0.75em; margin-right: 0.6vw; filter: grayscale(0.4); }
+.gm-arrow { display: none; transform: skewX(10deg); font-size: 3vh; color: #fff; text-shadow: 0 0 1vh #fff, 0 0 2vh var(--c); margin: 0 1.2vw;
+  animation: gmArrow 0.8s ease-in-out infinite; }
+.gm-arrow.r { animation-name: gmArrowR; }
+.gm-item.on {
+  transform: translate(-50%, -50%) skewX(-10deg) scale(1.18); opacity: 1; z-index: 2;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 55%, #fff) 0%, var(--c) 38%, var(--c2) 100%) padding-box, var(--goldline) border-box;
+  box-shadow: 0 0 2.4vh color-mix(in srgb, var(--c) 70%, transparent), 0 0 6vh color-mix(in srgb, var(--c) 35%, transparent), inset 0 0.4vh 0.8vh rgba(255, 255, 255, 0.45);
+}
+.gm-item.on .gm-label { color: #fff; text-shadow: 0 0.35vh 0 rgba(0, 0, 0, 0.55), 0 0 1.2vh rgba(0, 0, 0, 0.4); }
+.gm-item.on .gm-label i { filter: none; }
+.gm-item.on .gm-arrow { display: block; }
+.gm-item.on::after { content: ''; position: absolute; top: 0; bottom: 0; width: 30%; left: -40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent); animation: gmShine 2.6s ease-in-out infinite; }
+@keyframes gmShine { 0%, 55% { left: -40%; } 100% { left: 120%; } }
+@keyframes gmArrow { 0%, 100% { transform: skewX(10deg) translateX(0); } 50% { transform: skewX(10deg) translateX(0.6vw); } }
+@keyframes gmArrowR { 0%, 100% { transform: skewX(10deg) translateX(0); } 50% { transform: skewX(10deg) translateX(-0.6vw); } }
+
+.gm-preview { grid-area: preview; display: flex; flex-direction: column; gap: 2.2vh; min-height: 0; justify-content: center; cursor: pointer; }
+.gm-preview > * { animation: gmIn 0.28s ease-out; }
+@keyframes gmIn { from { opacity: 0; transform: translateX(2vw); } to { opacity: 1; transform: none; } }
+.gm-screen { position: relative; aspect-ratio: 16 / 10; max-height: 52vh; border-radius: 1.6vh; overflow: hidden;
+  border: 0.6vh solid transparent; background: #000 padding-box, var(--silver) border-box;
+  box-shadow: 0 0 3vh color-mix(in srgb, var(--c) 45%, transparent), 0 1vh 2.6vh rgba(0, 0, 0, 0.8); }
+.gm-screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gm-emblem { position: absolute; inset: 0; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c) 60%, transparent), var(--c2) 45%, #05060c 80%); }
+.gm-emblem span { font-family: var(--font-display); font-size: 13vh; line-height: 1; text-transform: uppercase; color: #fff; text-align: center; padding: 0 4%;
+  text-shadow: 0 0.6vh 0 rgba(0, 0, 0, 0.5), 0 0 4vh var(--c); }
+.gm-info { border: 0.45vh solid transparent; border-radius: 1.4vh; padding: 1.8vh 2vw; background: var(--panel-fill) padding-box, var(--silver) border-box; }
+.gm-title { font-family: var(--font-display); font-size: 6vh; line-height: 1; text-transform: uppercase; color: var(--c); text-shadow: 0 0 2vh color-mix(in srgb, var(--c) 50%, transparent); }
+.gm-desc { font-family: var(--font-ticker); font-size: 2.5vh; color: #e3e6ec; margin-top: 1vh; line-height: 1.3; }
+.gm-sub { font-family: var(--font-ticker); font-size: 2vh; color: #8d93a0; margin-top: 0.8vh; }
+.gm-chips { margin-top: 1.2vh; display: flex; flex-wrap: wrap; gap: 0.8vh 0.6vw; }
+.gm-chips span { font-family: var(--font-ticker); font-weight: 700; font-size: 1.9vh; padding: 0.3vh 1vw; border-radius: 2vh;
+  border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); color: var(--c); background: rgba(0, 0, 0, 0.4); }
+
+.gm-legend { grid-area: legend; display: flex; justify-content: center; align-items: center; gap: 4vw;
+  font-family: var(--font-ticker); font-weight: 700; font-size: 2.2vh; color: #c9ced8; text-transform: uppercase; letter-spacing: 0.08em; }
+.gm-legend kbd { font: inherit; display: inline-block; min-width: 3.6vh; text-align: center; padding: 0.3vh 0.8vw; margin-right: 0.3vw; border-radius: 0.8vh;
+  color: #111; background: var(--silver); box-shadow: 0 0.3vh 0 #3a3d44; }
+.gm-legend kbd.sel { background: var(--goldline); }

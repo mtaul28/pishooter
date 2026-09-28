@@ -51,10 +51,10 @@ function render() {
     <div class="calib">
       <header class="page-head"><button class="btn back" data-f data-act="cancel">‹ Cancel</button>
         <div><h1>${mode === 'buttons' ? 'Learn board buttons' : 'Board calibration'}</h1>
-        <div class="sub">${mode === 'buttons' ? 'For boards that send their buttons as contacts (e.g. Bluetooth boards). Controller buttons wired to the DartPi firmware work without this.' : 'Press each highlighted segment firmly with a dart tip or your finger. Order: double, outer single, triple, inner single — clockwise from 20.'}</div></div></header>
+        <div class="sub">${mode === 'buttons' ? 'For boards that send their buttons as contacts (e.g. Bluetooth boards). Controller buttons wired to the PiShooter firmware work without this.' : 'Press each highlighted segment firmly with a dart tip or your finger. Order: double, outer single, triple, inner single — clockwise from 20.'}</div></div></header>
       <div class="calib-body">
         <section class="calib-info">
-          ${done ? '<div class="calib-target done">All done!</div><p>Save to store the mapping on the DartPi.</p>'
+          ${done ? '<div class="calib-target done">All done!</div><p>Save to store the mapping on the PiShooter.</p>'
             : `<div class="calib-step">Step ${step + 1} of ${steps().length}</div><div class="calib-target">${esc(targetText(code))}</div>
                <div class="calib-cur">${rawFor(code).length ? `Currently: contact ${esc(rawFor(code).join(', '))}` : 'Not mapped yet'}</div>`}
           ${conflict ? `<div class="calib-warn">Contact <b>${esc(conflict.raw)}</b> is already assigned to <b>${esc(describeCode(conflict.code))}</b>.<br>Check the dart hit the right segment, or assign anyway.</div>` : ''}

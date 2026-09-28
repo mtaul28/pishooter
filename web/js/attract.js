@@ -1,5 +1,5 @@
 // Attract mode: after a period of inactivity on a menu screen, loop the media pack's
-// attract videos/images (or a built-in DartPi screen). Any input wakes it up.
+// attract videos/images (or a built-in PiShooter screen). Any input wakes it up.
 import { store } from './store.js';
 import { media } from './media.js';
 import { TILES } from './engine/registry.js';
@@ -22,7 +22,7 @@ function builtin() {
   const show = () => {
     if (!el) return;
     el.innerHTML = `<div class="attract-builtin">
-      <div class="logo"><span class="logo-dart">◎</span> DART<span>PI</span></div>
+      <div class="logo"><span class="logo-dart">◎</span> PI<span>SHOOTER</span><b class="logo-g3">G3</b></div>
       <div class="attract-game">${esc(names[i % names.length])}</div>
       <div class="attract-cta">Throw a dart or press any button to play</div></div>`;
     i++;

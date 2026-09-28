@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Launch the DartPi UI full-screen in Chromium (started from desktop autostart).
-URL="${DARTPI_URL:-http://localhost:8080}"
+# Launch the PiShooter UI full-screen in Chromium (started from desktop autostart).
+URL="${PISHOOTER_URL:-http://localhost:8080}"
 
 # Wait for the server (up to 60 s after boot).
 for _ in $(seq 1 60); do

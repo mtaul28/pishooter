@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run DartPi on a laptop for development (macOS / Linux). Open http://localhost:8080
+# Run PiShooter on a laptop for development (macOS / Linux). Open http://localhost:8080
 # Without a board attached, tap the on-screen board or use the browser console: dart('T20')
 # Bluetooth support is optional here: ./.venv/bin/pip install -r server/requirements-ble.txt
 set -euo pipefail
@@ -16,4 +16,4 @@ if ! "$PY" -c "import aiohttp, serial" >/dev/null 2>&1; then
 fi
 cd "$APP_DIR/server"
 # Media packs live outside the repo; share the Pi's default location.
-exec "$PY" -m dartpi --data "${DARTPI_DATA:-$APP_DIR/.devdata}" --media "${DARTPI_MEDIA:-$HOME/.dartpi/media}" "$@"
+exec "$PY" -m pishooter --data "${PISHOOTER_DATA:-$APP_DIR/.devdata}" --media "${PISHOOTER_MEDIA:-$HOME/.pishooter/media}" "$@"

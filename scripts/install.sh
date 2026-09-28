@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# DartPi installer for Raspberry Pi OS (Bookworm or newer, Desktop edition).
+# PiShooter installer for Raspberry Pi OS (Bookworm or newer, Desktop edition).
 # Run as your normal user (not with sudo):   ./scripts/install.sh
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 USER_NAME="$(id -un)"
 USER_HOME="$(getent passwd "$USER_NAME" | cut -d: -f6)"
-PORT="${DARTPI_PORT:-8080}"
+PORT="${PISHOOTER_PORT:-8080}"
 
 if [[ $EUID -eq 0 ]]; then
   echo "Run this as your normal user, not root. It will ask for sudo when needed." >&2
   exit 1
 fi
 
-echo "==> Installing DartPi from $APP_DIR for user $USER_NAME"
+echo "==> Installing PiShooter from $APP_DIR for user $USER_NAME"
 
 echo "==> System packages"
 sudo apt-get update
@@ -34,16 +34,21 @@ for g in dialout gpio bluetooth; do
   getent group "$g" >/dev/null && sudo usermod -aG "$g" "$USER_NAME" || true
 done
 
-echo "==> Server service (dartpi.service)"
-sudo tee /etc/systemd/system/dartpi.service >/dev/null <<EOF
+echo "==> Server service (pishooter.service)"
+if [[ -f /etc/systemd/system/dartpi.service ]]; then  # the project used to be called DartPi
+  sudo systemctl disable --now dartpi.service || true
+  sudo rm -f /etc/systemd/system/dartpi.service
+fi
+rm -f "$USER_HOME/.config/autostart/dartpi-kiosk.desktop"
+sudo tee /etc/systemd/system/pishooter.service >/dev/null <<EOF
 [Unit]
-Description=DartPi electronic dart machine
+Description=PiShooter electronic dart machine
 After=network.target bluetooth.target
 
 [Service]
 User=$USER_NAME
 WorkingDirectory=$APP_DIR/server
-ExecStart=$APP_DIR/.venv/bin/python -m dartpi --port $PORT
+ExecStart=$APP_DIR/.venv/bin/python -m pishooter --port $PORT
 Restart=always
 RestartSec=2
 Environment=PYTHONUNBUFFERED=1
@@ -52,17 +57,17 @@ Environment=PYTHONUNBUFFERED=1
 WantedBy=multi-user.target
 EOF
 sudo systemctl daemon-reload
-sudo systemctl enable dartpi.service
-sudo systemctl restart dartpi.service
+sudo systemctl enable pishooter.service
+sudo systemctl restart pishooter.service
 
 echo "==> Kiosk autostart"
 chmod +x "$APP_DIR/scripts/kiosk.sh"
 mkdir -p "$USER_HOME/.config/autostart"
-cat > "$USER_HOME/.config/autostart/dartpi-kiosk.desktop" <<EOF
+cat > "$USER_HOME/.config/autostart/pishooter-kiosk.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=DartPi
-Exec=env DARTPI_URL=http://localhost:$PORT $APP_DIR/scripts/kiosk.sh
+Name=PiShooter
+Exec=env PISHOOTER_URL=http://localhost:$PORT $APP_DIR/scripts/kiosk.sh
 X-GNOME-Autostart-enabled=true
 EOF
 
@@ -74,8 +79,8 @@ fi
 
 cat <<EOF
 
-DartPi installed.
-  * Server:      sudo systemctl status dartpi     (logs: journalctl -u dartpi -f)
+PiShooter installed.
+  * Server:      sudo systemctl status pishooter     (logs: journalctl -u pishooter -f)
   * Open:        http://localhost:$PORT
   * Kiosk:       starts automatically after reboot (scripts/kiosk.sh)
 

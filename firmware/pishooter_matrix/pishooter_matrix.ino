@@ -1,5 +1,5 @@
 /*
- * DartPi matrix scanner
+ * PiShooter matrix scanner
  * ---------------------
  * Reads the membrane switch matrix of an off-the-shelf soft-tip electronic
  * dartboard and reports hits to the Raspberry Pi over USB serial.
@@ -10,11 +10,11 @@
  *   We don't need to know which line is which: this sketch drives each line LOW
  *   in turn (all others pulled up) and looks for any other line that follows it.
  *   Each contact is reported as the pair of line indexes, e.g. "H 3 12".
- *   The DartPi calibration wizard then learns which pair is which segment,
+ *   The PiShooter calibration wizard then learns which pair is which segment,
  *   so wiring order does not matter and no resistors or diodes are needed.
  *
  * Serial protocol (115200 baud, one message per line)
- *   READY dartpi-matrix <version> <lines>   sent on boot and in reply to '?'
+ *   READY pishooter-matrix <version> <lines>   sent on boot and in reply to '?'
  *   H <a> <b>                              contact between matrix lines a < b
  *   B <name>                               button pressed: up, down, select, undo...
  *                                          SELECT is multifunction (as on a G3): a tap sends
@@ -152,7 +152,7 @@ void sendButton(const char *name) {
 }
 
 void banner() {
-  Serial.print("READY dartpi-matrix " FIRMWARE_VERSION " ");
+  Serial.print("READY pishooter-matrix " FIRMWARE_VERSION " ");
   Serial.println(N);
 }
 

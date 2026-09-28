@@ -117,9 +117,9 @@ document.addEventListener('keyup', (e) => {
   holdTimer = null;
 });
 
-// Dev helpers for the browser console: dart('T20'), dartpi.action('next').
+// Dev helpers for the browser console: dart('T20'), pishooter.action('next').
 window.dart = (code) => app.dart(parseHit(code));
-window.dartpi = app;
+window.pishooter = app;
 
 // ---- idle cursor hiding (kiosk) -----------------------------------------------------
 let idleTimer = null;
@@ -175,7 +175,7 @@ async function loadWithPin() {
       return;
     } catch (e) {
       if (e.status !== 401) throw e;
-      const pin = await ui.prompt({ title: 'Enter the DartPi PIN', max: 12 });
+      const pin = await ui.prompt({ title: 'Enter the PiShooter PIN', max: 12 });
       if (pin === null) {
         document.getElementById('app').innerHTML = '<div class="loading">PIN required</div>';
         throw e;

@@ -197,6 +197,16 @@ export const media = {
     }
   },
 
+  // Menu preview art: the first pack still whose file name contains one of the keywords.
+  art(keywords = []) {
+    if (!this.enabled() || !Array.isArray(pack.attract)) return null;
+    for (const k of keywords) {
+      const it = pack.attract.find((x) => typeof x.image === 'string' && x.image.toLowerCase().includes(k));
+      if (it) return url(it.image);
+    }
+    return null;
+  },
+
   attractItems() {
     if (!this.enabled() || !Array.isArray(pack.attract)) return [];
     return pack.attract

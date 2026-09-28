@@ -16,7 +16,7 @@ from .security import (Guard, sanitize_config_patch, sanitize_history, sanitize_
                        sanitize_players, text)
 from .storage import Storage
 
-log = logging.getLogger("dartpi")
+log = logging.getLogger("pishooter")
 
 
 class DartServer:

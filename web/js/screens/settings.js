@@ -36,7 +36,7 @@ function rows() {
     if (!portChoices.some((c) => c[0] === store.input.port)) portChoices.push([store.input.port, store.input.port]);
     r.unshift(
       { section: 'Dartboard' },
-      { key: 'in.type', label: 'Board connection', choices: [['serial', 'USB (DartPi controller)'], ['ble', 'Bluetooth (Granboard)'], ['none', 'None (touch / keyboard)']], val: store.input.type },
+      { key: 'in.type', label: 'Board connection', choices: [['serial', 'USB (PiShooter controller)'], ['ble', 'Bluetooth (Granboard)'], ['none', 'None (touch / keyboard)']], val: store.input.type },
       ...(store.input.type === 'serial' ? [{ key: 'in.port', label: 'Serial port', choices: portChoices, val: store.input.port }] : []),
       ...(store.input.type === 'ble' ? [{ key: 'in.ble_name', label: 'Bluetooth name contains', choices: [['GRANBOARD', 'GRANBOARD'], ['', 'Any board']], val: store.input.ble_name }] : []),
       { key: 'gpio.enabled', label: 'Pi GPIO buttons', choices: ONOFF, val: !!(store.gpio && store.gpio.enabled) },
@@ -51,7 +51,7 @@ function render(focusSel) {
   app.root.innerHTML = `
     <div class="settings">
       <header class="page-head"><button class="btn back" data-f data-act="back">‹ Back</button><div><h1>Settings</h1>
-        <div class="sub">${net.online ? `Board status: ${esc(hw ? `${hw.state}${hw.detail ? ' — ' + hw.detail : ''}` : 'unknown')}` : 'Simulator mode — start the DartPi server to use a real board'}</div></div></header>
+        <div class="sub">${net.online ? `Board status: ${esc(hw ? `${hw.state}${hw.detail ? ' — ' + hw.detail : ''}` : 'unknown')}` : 'Simulator mode — start the PiShooter server to use a real board'}</div></div></header>
       <div class="settings-cols">
         <section class="panel">${rows().map((r) => r.section
           ? `<h2>${esc(r.section)}</h2>`
@@ -71,7 +71,7 @@ function render(focusSel) {
           ${net.online ? `<h2>System</h2>
           <button class="btn wide danger" data-f data-act="reboot">Restart Raspberry Pi</button>
           <button class="btn wide danger" data-f data-act="shutdown">Shut down Raspberry Pi</button>` : ''}
-          <div class="about">DartPi · open-source electronic dart machine</div>
+          <div class="about">PiShooter G3 · open-source electronic dart machine</div>
         </section>
       </div>
     </div>`;

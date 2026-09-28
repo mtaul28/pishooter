@@ -236,7 +236,7 @@ function renderArcade() {
       <header class="ar-head"><div class="ah-game">${esc(match.title)}<small>${esc((g.describe ? g.describe() : '') + legInfo)}</small></div>
         <div class="ah-badge"><span class="logo-dart">◎</span></div><div class="ah-round">${esc(g.roundLabel())}</div></header>
       ${arcadeCenter(showBoard, markers)}
-      <div class="ar-logo"><div class="logo">DART<span>PI</span></div>
+      <div class="ar-logo"><div class="logo">PI<span>SHOOTER</span><b class="logo-g3">G3</b></div>
         <div class="ar-btns"><button data-act="undo" title="Undo">↶</button><button data-act="miss" title="Miss">✕</button><button data-act="next" title="Next">▶</button><button data-act="menu" title="Menu">☰</button></div></div>
       ${arcadeTicker()}
       <div class="ar-temp${hitPlaying() ? ' animating' : ''}"><div class="t-label">Temp Score</div><div class="t-val${temp.length > 4 ? ' long' : ''}">${esc(temp)}</div></div>

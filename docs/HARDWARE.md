@@ -1,6 +1,6 @@
-# DartPi hardware build guide
+# PiShooter hardware build guide
 
-DartPi reads a real soft-tip dartboard through a small microcontroller, the way
+PiShooter reads a real soft-tip dartboard through a small microcontroller, the way
 commercial machines such as the Arachnid Bullshooter do internally. There are
 two ways to connect a board:
 
@@ -41,7 +41,7 @@ those two traces touch for a few milliseconds.
 
 The sheets end in **two ribbon tails** that plug into the board's circuit board.
 Typical boards have 7–8 lines on one tail and 9–12 on the other, 16–20 lines in
-total. The DartPi firmware scans **every pair of lines**, so:
+total. The PiShooter firmware scans **every pair of lines**, so:
 
 * you don't need to know which tail is rows and which is columns
 * the wiring order doesn't matter
@@ -76,7 +76,7 @@ Handle the membrane tails gently. The printed carbon contacts crack if they're f
 
 ### 4. Wire the Pico
 
-Default pins (edit `firmware/dartpi_matrix/dartpi_matrix.ino` to change):
+Default pins (edit `firmware/pishooter_matrix/pishooter_matrix.ino` to change):
 
 | Pico pin | Use |
 |---|---|
@@ -104,10 +104,10 @@ Default pins (edit `firmware/dartpi_matrix/dartpi_matrix.ino` to change):
 2. Add the Pico core. Under **File → Preferences → Additional boards manager URLs**, add
    `https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json`,
    then install **Raspberry Pi Pico/RP2040/RP2350** from the Boards Manager.
-3. Open `firmware/dartpi_matrix/dartpi_matrix.ino`.
+3. Open `firmware/pishooter_matrix/pishooter_matrix.ino`.
 4. Select **Tools → Board → Raspberry Pi Pico** (or Pico 2).
 5. Hold **BOOTSEL** while you plug the Pico in (first time only), then click **Upload**.
-6. Open **Serial Monitor** at 115200 baud. You should see `READY dartpi-matrix 1.1 20`.
+6. Open **Serial Monitor** at 115200 baud. You should see `READY pishooter-matrix 1.1 20`.
    Press a segment with a dart tip and you'll see a line such as `H 3 12`.
 
 If nothing appears when you press segments, check the ribbon connection first.
@@ -115,7 +115,7 @@ If nothing appears when you press segments, check the ribbon connection first.
 ### 6. Connect to the Pi and calibrate
 
 1. Plug the Pico into the Pi with USB.
-2. In DartPi, go to **Settings → Board connection → USB (DartPi controller)**. The status pill in the corner should turn green.
+2. In PiShooter, go to **Settings → Board connection → USB (PiShooter controller)**. The status pill in the corner should turn green.
 3. **Settings → Calibrate board**. The wizard highlights each of the 82 segments in turn
    (double, outer single, triple, inner single, clockwise from 20, then both bulls).
    Press each one firmly with a dart tip.
@@ -132,7 +132,7 @@ Board buttons report a single contact and can't be held, so map one of them to M
 
 * **Firmware buttons** on the Pico pins above. They work immediately.
 * **Pi GPIO buttons** between a GPIO pin and GND: BCM 17 = UP, 27 = DOWN, 22 = SELECT (tap/hold), 23 = UNDO.
-  Turn them on in **Settings → Pi GPIO buttons**. Change the pins in `~/.dartpi/config.json`.
+  Turn them on in **Settings → Pi GPIO buttons**. Change the pins in `~/.pishooter/config.json`.
 * **The board's own buttons** through *Learn board buttons*.
 * **USB keyboard or numpad**. See the controls table in the README.
 * **Touchscreen**. Every screen can be tapped, and the on-screen dartboard can be tapped to score.
@@ -150,7 +150,7 @@ count as misses when you press NEXT.
 ## B. Granboard (Bluetooth, experimental)
 
 1. On the Pi, go to **Settings → Board connection → Bluetooth (Granboard)**.
-2. Turn the Granboard on. DartPi scans for a device whose name contains `GRANBOARD`
+2. Turn the Granboard on. PiShooter scans for a device whose name contains `GRANBOARD`
    and subscribes to all of its notification channels.
 3. Run **Calibrate board** as above. Every message the board sends is learned as a
    contact, so no protocol table is needed. Use **Learn board buttons** for its button.
@@ -163,7 +163,7 @@ but only when no other Bluetooth devices are nearby.
 The server accepts **any** serial device that prints one line per hit. Lines it
 doesn't recognise become contact IDs that the calibration wizard can learn. So an
 ESP32, an existing DIY scanner, or a board's own serial output can be used without
-code changes. The full protocol is in `server/dartpi/inputs.py`.
+code changes. The full protocol is in `server/pishooter/inputs.py`.
 
 ## Troubleshooting
 
@@ -175,5 +175,5 @@ code changes. The full protocol is in `server/dartpi/inputs.py`.
 | Two numbers give the same contact | Two wires are shorted, or a line is connected to two pins. |
 | Phantom hits | Check for bare wires touching. Raise `CONFIRM_US` in the firmware (e.g. to 3000) to filter shorter glitches. |
 | Real hits sometimes missed | Lower `CONFIRM_US` (e.g. to 800). Some membranes close for only a moment. |
-| Hits register when pulling darts out | Normal on some boards. DartPi locks the turn after 3 darts until NEXT is pressed. |
+| Hits register when pulling darts out | Normal on some boards. PiShooter locks the turn after 3 darts until NEXT is pressed. |
 | No sound | Check `raspi-config` → Audio output, and the volume in Settings. The announcer uses `espeak-ng`. |

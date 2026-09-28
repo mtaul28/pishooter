@@ -1,7 +1,16 @@
-// Connection to the DartPi server (hardware bridge + storage).
+// Connection to the PiShooter server (hardware bridge + storage).
 // When the page is opened without the server the app runs in offline/simulator mode.
 
-const PIN_KEY = 'dartpi.pin';
+const PIN_KEY = 'pishooter.pin';
+
+// The project used to be called DartPi: carry browser-saved settings over to the new key names.
+try {
+  for (const k of Object.keys(localStorage)) {
+    const nk = k.startsWith('dartpi.') && 'pishooter.' + k.slice(7);
+    if (nk && localStorage.getItem(nk) == null) localStorage.setItem(nk, localStorage.getItem(k));
+    if (nk) localStorage.removeItem(k);
+  }
+} catch { /* storage blocked */ }
 
 function savedPin() {
   try { return localStorage.getItem(PIN_KEY) || ''; } catch { return ''; }
@@ -23,7 +32,7 @@ export const net = {
     try {
       const headers = {};
       if (body !== undefined) headers['Content-Type'] = 'application/json';
-      if (savedPin()) headers['X-DartPi-Pin'] = savedPin();
+      if (savedPin()) headers['X-PiShooter-Pin'] = savedPin();
       const res = await fetch(path, {
         method,
         signal: ctl.signal,

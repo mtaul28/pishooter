@@ -10,9 +10,9 @@ from unittest import mock
 import aiohttp
 from aiohttp.test_utils import AioHTTPTestCase
 
-from dartpi.app import create_app
-from dartpi.inputs import InputManager
-from dartpi.security import Guard, sanitize_config_patch
+from pishooter.app import create_app
+from pishooter.inputs import InputManager
+from pishooter.security import Guard, sanitize_config_patch
 
 WEB = Path(__file__).resolve().parents[2] / "web"
 EVIL = "https://evil.example"
@@ -86,8 +86,8 @@ class PinTests(ServerTest):
     async def test_remote_client_needs_pin(self):
         with mock.patch.object(Guard, "is_local", return_value=False):
             self.assertEqual((await self.client.get("/api/state")).status, 401)
-            self.assertEqual((await self.client.get("/api/state", headers={"X-DartPi-Pin": "0000"})).status, 401)
-            self.assertEqual((await self.client.get("/api/state", headers={"X-DartPi-Pin": "4321"})).status, 200)
+            self.assertEqual((await self.client.get("/api/state", headers={"X-PiShooter-Pin": "0000"})).status, 401)
+            self.assertEqual((await self.client.get("/api/state", headers={"X-PiShooter-Pin": "4321"})).status, 200)
             self.assertEqual((await self.client.get("/api/state?pin=4321")).status, 200)
 
     async def test_pi_itself_needs_no_pin(self):
@@ -98,8 +98,8 @@ class InputValidationTests(ServerTest):
     async def test_speak_text_never_reaches_command_line(self):
         proc = mock.MagicMock()
         proc.poll.return_value = 0
-        with mock.patch("dartpi.app.shutil.which", return_value="/usr/bin/espeak-ng"), \
-             mock.patch("dartpi.app.subprocess.Popen", return_value=proc) as popen:
+        with mock.patch("pishooter.app.shutil.which", return_value="/usr/bin/espeak-ng"), \
+             mock.patch("pishooter.app.subprocess.Popen", return_value=proc) as popen:
             r = await self.post_json("/api/speak", {"text": "-w/home/pi/.bashrc"})
         self.assertEqual(r.status, 200)
         argv = popen.call_args[0][0]

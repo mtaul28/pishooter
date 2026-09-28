@@ -3,13 +3,13 @@ import { net } from './net.js';
 
 const LS = {
   get(k, d) {
-    try { const v = localStorage.getItem('dartpi.' + k); return v == null ? d : JSON.parse(v); } catch { return d; }
+    try { const v = localStorage.getItem('pishooter.' + k); return v == null ? d : JSON.parse(v); } catch { return d; }
   },
   set(k, v) {
-    try { localStorage.setItem('dartpi.' + k, JSON.stringify(v)); } catch { /* storage full or blocked */ }
+    try { localStorage.setItem('pishooter.' + k, JSON.stringify(v)); } catch { /* storage full or blocked */ }
   },
   del(k) {
-    try { localStorage.removeItem('dartpi.' + k); } catch { /* ignore */ }
+    try { localStorage.removeItem('pishooter.' + k); } catch { /* ignore */ }
   },
 };
 
