@@ -343,6 +343,13 @@ function announceUp() {
 function handle(events) {
   const g = game();
   let big = false;
+  // Changing player clears the last turn's effects first, so effects raised in this same batch
+  // (e.g. Bermuda Triangle's HALVED skull at the end of the turn) still get to play.
+  if (events.some((e) => e.type === 'next')) {
+    clearFlashes();
+    media.clear();
+    boxAnimating.clear();
+  }
   for (const e of events) {
     switch (e.type) {
       case 'hit':
@@ -392,11 +399,13 @@ function handle(events) {
         audio.play('award');
         audio.say('Gotcha!');
         break;
-      case 'halved':
-        if (media.play('halved')) break;
+      case 'halved': {
+        const clip = media.play('halved');
+        if (!clip || !clip.sound) audio.play('bust'); // the G3 skull clip is silent
+        if (clip) break;
         flash('HALVED!', { cls: 'bust', sub: e.name, ms: 1300 });
-        audio.play('bust');
         break;
+      }
       case 'message':
         flash(e.text, { cls: 'info', ms: 1600 });
         break;
@@ -408,9 +417,6 @@ function handle(events) {
         startAuto();
         break;
       case 'next':
-        clearFlashes(); // don't let the previous player's celebrations lag into this turn
-        media.clear();
-        boxAnimating.clear();
         lastFlashCode = null;
         audio.play('next');
         announceUp();

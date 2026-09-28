@@ -117,12 +117,14 @@ export const media = {
     return Array.isArray(list) && list.length > 0;
   },
 
+  // Returns the chosen clip entry (truthy), so callers can add a sound when it has none.
   play(event) {
-    if (!this.has(event)) return false;
-    queue.push(pick(pack.events[event]));
+    if (!this.has(event)) return null;
+    const entry = pick(pack.events[event]);
+    queue.push(entry);
     this.hideHit();
     if (!current) next();
-    return true;
+    return entry;
   },
 
   // Arcade-layout skin from the pack: display fonts as CSS variables.
