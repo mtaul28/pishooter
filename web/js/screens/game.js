@@ -120,7 +120,7 @@ function banner() {
     const names = g.s.winners.map((i) => g.s.sides[i].name);
     const title = names.length > 1 ? `TIE: ${names.join(' & ')}` : `${names[0]} WINS${match.legs > 1 && !match.over ? ' THE LEG' : ''}!`;
     const next = match.over ? 'NEXT for results' : `NEXT to start leg ${match.legNumber + 1}`;
-    return `<div class="g-banner win"><b>${esc(title)}</b><span>${next} · UNDO to correct</span></div>`;
+    return `<div class="g-banner win"><b>${esc(title)}</b><span>${next} · UP › Unthrow to correct</span></div>`;
   }
   if (g.s.locked) {
     const txt = g.s.bust ? 'BUST — REMOVE DARTS' : 'REMOVE DARTS';
@@ -188,7 +188,7 @@ function arcadeTicker() {
   if (g.finished) {
     const names = g.s.winners.map((i) => g.s.sides[i].name);
     const title = names.length > 1 ? `TIE: ${names.join(' & ')}` : `${names[0]} WINS${match.legs > 1 && !match.over ? ' THE LEG' : ''}`;
-    lower = `<div class="tk-msg win">${esc(title)}<small>${match.over ? 'NEXT for results' : `NEXT for leg ${match.legNumber + 1}`} · UNDO to correct</small></div>`;
+    lower = `<div class="tk-msg win">${esc(title)}<small>${match.over ? 'NEXT for results' : `NEXT for leg ${match.legNumber + 1}`} · UP › Unthrow to correct</small></div>`;
   } else if (g.s.locked) {
     const auto = autoTimer ? ` · auto in ${autoLeft}s` : '';
     lower = `<div class="tk-msg flash">${g.s.bust ? 'BUST · ' : ''}REMOVE DARTS<small>Next up: ${esc(nextUpName())}${auto}</small></div>`;
@@ -515,25 +515,32 @@ async function finishMatch() {
   app.go('results', { match, rec });
 }
 
-async function pauseMenu() {
+// The G3 in-game menu (UP, or hold SELECT). "Unthrow" comes first so UP then SELECT fixes a
+// bounce-out; hold SELECT closes the menu.
+async function gameMenu() {
   stopAuto();
   const r = await modal({
-    title: 'Game menu',
+    title: 'Game Menu',
+    html: `<div class="gmenu-sub">${esc(match.title)} · ${esc(game().roundLabel())}</div>`,
+    cls: 'g3-modal',
     buttons: [
-      { label: 'Resume', value: 'resume', cls: 'primary' },
-      { label: 'Undo last dart', value: 'undo' },
-      { label: 'Restart game', value: 'restart' },
-      { label: 'Quit to main menu', value: 'quit', cls: 'danger' },
+      { label: 'Unthrow Last Dart', value: 'undo' },
+      { label: 'Resume Game', value: 'resume' },
+      { label: 'Modify Game', value: 'modify' },
+      { label: 'Restart Game', value: 'restart' },
+      { label: 'Cancel Game', value: 'quit', cls: 'danger' },
     ],
   });
   if (r === 'undo') undo();
+  // Setup, filled in from this game. Backing out of it returns here with the game untouched.
+  if (r === 'modify') app.go('setup', { tileId: match.tileId, modify: match });
   if (r === 'restart' && (await confirm('Restart this game?', 'All scores will be reset.', 'Restart'))) {
     match = new Match({ gameId: match.gameId, tileId: match.tileId, title: match.title, sides: match.sides, options: match.options });
     lastFlashCode = null;
     save();
     render();
   }
-  if (r === 'quit' && (await confirm('Quit this game?', 'The game will not be saved to stats.', 'Quit'))) {
+  if (r === 'quit' && (await confirm('Cancel this game?', 'Scores will not be saved to stats.', 'Cancel Game', 'Keep Playing'))) {
     store.clearCurrent();
     app.go('home');
   }
@@ -541,16 +548,17 @@ async function pauseMenu() {
 
 function action(a) {
   switch (a) {
-    // G3 panel: SELECT = player change, hold SELECT = game menu, UP = bounce-out/undo, DOWN = miss.
+    // G3 panel: SELECT = player change, UP (or hold SELECT) = game menu, DOWN = miss.
+    // A dedicated UNDO button or key still unthrows the last dart directly.
     case 'select':
     case 'next': next(); return true;
-    case 'up':
     case 'undo':
     case 'back': undo(); return true;
     case 'down':
     case 'miss': app.dart(MISS); return true;
+    case 'up':
     case 'select_hold':
-    case 'menu': pauseMenu(); return true;
+    case 'menu': gameMenu(); return true;
     default: return true; // swallow navigation keys during play
   }
 }

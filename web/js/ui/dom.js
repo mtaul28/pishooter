@@ -18,6 +18,31 @@ function visible(el) {
   return r.width > 0 && r.height > 0 && !el.disabled;
 }
 
+// ---- focus highlight ------------------------------------------------------------------
+// The selected item carries an .is-focus class as well as :focus. While the browser window itself
+// is unfocused (e.g. a system popup on the Pi) :focus stops matching and focus events don't fire,
+// which would leave button-only players with no visible selection.
+let marked = null;
+function mark(el) {
+  if (marked === el) return;
+  if (marked) marked.classList.remove('is-focus');
+  marked = el && el.matches && el.matches('[data-f]') ? el : null;
+  if (marked) marked.classList.add('is-focus');
+}
+
+export function focusOn(el, opts) {
+  el.focus(opts);
+  mark(el);
+}
+
+document.addEventListener('focusin', (e) => mark(e.target)); // mouse, touch, Tab
+document.addEventListener('focusout', (e) => {
+  // Focus moved to nothing on the page (a click on the background): drop the highlight.
+  // If the whole window lost focus instead, keep it.
+  const el = e.target;
+  setTimeout(() => { if (el === marked && document.hasFocus() && document.activeElement !== el) mark(null); }, 0);
+});
+
 export function focusables(root = scope()) {
   return $$('[data-f]', root).filter(visible);
 }
@@ -25,7 +50,7 @@ export function focusables(root = scope()) {
 export function focusFirst(root = scope()) {
   const els = focusables(root);
   const pref = els.find((e) => e.hasAttribute('data-autofocus')) || els[0];
-  if (pref) pref.focus({ preventScroll: false });
+  if (pref) focusOn(pref, { preventScroll: false });
 }
 
 export function ensureFocus() {
@@ -34,7 +59,7 @@ export function ensureFocus() {
 }
 
 function focusEl(el) {
-  el.focus({ preventScroll: true });
+  focusOn(el, { preventScroll: true });
   el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 

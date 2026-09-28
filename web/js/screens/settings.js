@@ -5,7 +5,7 @@ import { net } from '../net.js';
 import { audio } from '../audio.js';
 import { media } from '../media.js';
 import { attract } from '../attract.js';
-import { esc, optEdit, optionAction, confirm, focusFirst, toast } from '../ui/dom.js';
+import { esc, optEdit, optionAction, confirm, focusFirst, toast, focusOn } from '../ui/dom.js';
 
 let ports = [];
 
@@ -78,7 +78,7 @@ function render(focusSel) {
   app.root.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => cycle(b.dataset.set, 1)));
   app.root.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => act(b.dataset.act)));
   const f = focusSel && app.root.querySelector(focusSel);
-  if (f) f.focus(); else focusFirst();
+  if (f) focusOn(f); else focusFirst();
 }
 
 async function cycle(key, dir) {

@@ -2,7 +2,7 @@
 import { app } from '../main.js';
 import { store } from '../store.js';
 import { AWARD_INFO } from '../engine/awards.js';
-import { esc, modal, focusFirst } from '../ui/dom.js';
+import { esc, modal, focusFirst, focusOn } from '../ui/dom.js';
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -110,7 +110,7 @@ function render() {
       </div>
     </div>`;
   app.root.querySelector('[data-act="back"]').addEventListener('click', () => app.go('home'));
-  app.root.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => { sortKey = b.dataset.sort; render(); app.root.querySelector(`[data-sort="${sortKey}"]`).focus(); }));
+  app.root.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => { sortKey = b.dataset.sort; render(); focusOn(app.root.querySelector(`[data-sort="${sortKey}"]`)); }));
   app.root.querySelectorAll('[data-pid]').forEach((r) => r.addEventListener('click', () => showPlayerStats(r.dataset.pid)));
 }
 

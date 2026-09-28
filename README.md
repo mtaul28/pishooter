@@ -53,7 +53,7 @@ Like a Bullshooter G3, the whole machine runs on three buttons: **UP**, **DOWN**
 |---|---|---|---|
 | Menus | Step through the items in order (wraps around) | Choose | Back |
 | Option rows | Change the value while editing | Start / finish editing the row | Back |
-| During a game | UP = undo last dart (bounce-out) · DOWN = miss | Player change / continue | Game menu |
+| During a game | UP = game menu (Unthrow last dart, Resume, Modify, Restart, Cancel) · DOWN = miss | Player change / continue | Game menu |
 | Name entry | Spin the current letter (A–Z, 0–9, space, ⌫) | Next letter (on ⌫: step back one) | Done |
 
 Wire them to the Pico (see [docs/HARDWARE.md](docs/HARDWARE.md)) or to the Pi's GPIO pins. A USB arcade-button encoder or keyboard works too:
@@ -64,7 +64,7 @@ Wire them to the Pico (see [docs/HARDWARE.md](docs/HARDWARE.md)) or to the Pi's 
 | Left / right | ← / → | 4 / 6 | 11 / 6 |
 | Select (hold = back / game menu) | Enter or Space | Enter or 5 | Bull |
 | Next player | N | + | |
-| Undo / bounce-out | Backspace · U · Delete | − | |
+| Unthrow last dart (bounce-out) directly | Backspace · U · Delete | − | |
 | Miss | M | 0 or * | |
 | Menu / back | Esc | / | |
 

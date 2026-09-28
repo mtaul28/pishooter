@@ -1,7 +1,7 @@
 // Player profile management.
 import { app } from '../main.js';
 import { store } from '../store.js';
-import { esc, modal, prompt, confirm, focusFirst, toast } from '../ui/dom.js';
+import { esc, modal, prompt, confirm, focusFirst, toast, focusOn } from '../ui/dom.js';
 import { createProfile } from './setup.js';
 import { showPlayerStats } from './stats.js';
 
@@ -18,7 +18,7 @@ function render(focusSel) {
   app.root.querySelector('[data-act="add"]').addEventListener('click', add);
   app.root.querySelectorAll('[data-pid]').forEach((b) => b.addEventListener('click', () => edit(b.dataset.pid)));
   const f = focusSel && app.root.querySelector(focusSel);
-  if (f) f.focus(); else focusFirst();
+  if (f) focusOn(f); else focusFirst();
 }
 
 async function add() {

@@ -63,7 +63,8 @@ small { opacity: 0.7; font-size: 0.75em; }
 .btn.wide { display: block; width: 100%; text-align: left; margin-bottom: 0.6rem; }
 .btn.wide small { float: right; margin-top: 0.15rem; }
 .btn.back { font-size: 1rem; }
-[data-f]:focus {
+/* .is-focus mirrors focus (main.js), so the highlight survives the window losing focus. */
+[data-f]:focus, [data-f].is-focus {
   border-color: var(--focus) !important;
   box-shadow: 0 0 0 0.18rem var(--focus), 0 0 1.4rem rgba(255, 224, 102, 0.45);
   transform: scale(1.03);
@@ -109,7 +110,7 @@ small { opacity: 0.7; font-size: 0.75em; }
 .opt-label { color: var(--muted); font-weight: 600; text-align: left; }
 .opt-val { font-weight: 800; white-space: nowrap; }
 .opt-val i { font-style: normal; color: var(--muted); padding: 0 0.6rem; opacity: 0.5; }
-.opt-row:focus .opt-val i { opacity: 1; color: var(--focus); }
+.opt-row:focus .opt-val i, .opt-row.is-focus .opt-val i { opacity: 1; color: var(--focus); }
 /* edit mode (SELECT on a row): UP/DOWN change the value */
 .opt-row.editing { background: rgba(255, 224, 102, 0.14); }
 .opt-row.editing .opt-val { color: var(--focus); }
@@ -306,7 +307,7 @@ small { opacity: 0.7; font-size: 0.75em; }
 .stats-cols, .settings-cols { display: grid; grid-template-columns: 3fr 2fr; gap: 1.4rem; padding: 0 2rem 1.4rem; min-height: 0; }
 .ltable { min-width: 0; width: 100%; font-size: 1.05rem; }
 .ltable tr[data-f] { cursor: pointer; }
-.ltable tr[data-f]:focus { outline: 0.15rem solid var(--focus); transform: none; box-shadow: none; }
+.ltable tr[data-f]:focus, .ltable tr[data-f].is-focus { outline: 0.15rem solid var(--focus); transform: none; box-shadow: none; }
 .sort-row { display: flex; gap: 0.5rem; margin-bottom: 0.8rem; flex-wrap: wrap; }
 .recent-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.8rem; padding: 0.55rem 0; border-top: 1px solid var(--line); font-size: 0.95rem; }
 .rg { font-weight: 800; }
@@ -599,3 +600,23 @@ small { opacity: 0.7; font-size: 0.75em; }
 .gm-legend kbd { font: inherit; display: inline-block; min-width: 3.6vh; text-align: center; padding: 0.3vh 0.8vw; margin-right: 0.3vw; border-radius: 0.8vh;
   color: #111; background: var(--silver); box-shadow: 0 0.3vh 0 #3a3d44; }
 .gm-legend kbd.sel { background: var(--goldline); }
+
+/* ---- in-game menu (G3 style list in a modal) --------------------------------------------------- */
+.g3-modal .modal { min-width: 36vw; padding: 2.6vh 2.6vw 3vh; border: 0.45vh solid transparent; border-radius: 1.8vh;
+  background: var(--panel-fill) padding-box, var(--silver) border-box; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35), 0 2vh 6vh rgba(0, 0, 0, 0.85); }
+.g3-modal h2 { font-family: var(--font-display); font-weight: 400; font-size: 6.4vh; line-height: 1; text-transform: uppercase; text-align: center;
+  color: #fff; letter-spacing: 0.03em; margin-bottom: 0.6vh; text-shadow: 0 0 2vh rgba(255, 201, 64, 0.35); }
+.g3-modal .gmenu-sub { text-align: center; font-family: var(--font-ticker); font-weight: 700; color: #8d93a0; font-size: 2vh; margin-bottom: 2vh; }
+.g3-modal .modal-buttons { gap: 1.3vh; margin-top: 0; }
+.g3-modal .modal-buttons .btn {
+  font-family: var(--font-display); font-weight: 400; font-size: 4.4vh; line-height: 1.05; text-transform: uppercase; letter-spacing: 0.02em;
+  padding: 1.1vh 2vw; border: 0.4vh solid transparent; border-radius: 1vh; transform: skewX(-10deg); color: #b4bac6;
+  background: var(--panel-fill) padding-box, var(--silver) border-box; box-shadow: inset 0 0.5vh 1.2vh rgba(255, 255, 255, 0.07);
+}
+.g3-modal .modal-buttons .btn.danger { color: #ff8d99; }
+.g3-modal .modal-buttons .btn:focus, .g3-modal .modal-buttons .btn.is-focus {
+  transform: skewX(-10deg) scale(1.07); color: #fff; border-color: transparent !important;
+  background: linear-gradient(180deg, #ff8a95 0%, var(--red) 38%, #7d0714 100%) padding-box, var(--goldline) border-box;
+  box-shadow: 0 0 2.4vh rgba(255, 59, 78, 0.6), inset 0 0.4vh 0.8vh rgba(255, 255, 255, 0.45); text-shadow: 0 0.35vh 0 rgba(0, 0, 0, 0.55);
+}
+.g3-modal .modal-buttons .btn:focus::before, .g3-modal .modal-buttons .btn.is-focus::before { content: '▶ '; font-size: 0.6em; vertical-align: 0.2em; }

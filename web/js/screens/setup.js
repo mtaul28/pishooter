@@ -2,10 +2,11 @@
 import { app } from '../main.js';
 import { GAMES, TILES, defaultOptions, Match } from '../engine/registry.js';
 import { store } from '../store.js';
-import { esc, optEdit, optionAction, modal, prompt, toast, focusFirst } from '../ui/dom.js';
+import { esc, optEdit, optionAction, modal, prompt, toast, focusFirst, focusOn } from '../ui/dom.js';
 import { audio } from '../audio.js';
 
 let tile, def, options, roster, teams;
+let modifying = null; // the match being modified from the in-game menu (BACK returns to it)
 
 export function newProfileId() {
   return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -56,8 +57,10 @@ function rosterRows() {
 function render(focusSel) {
   app.root.innerHTML = `
     <div class="setup">
-      <header class="page-head"><button class="btn back" data-f data-act="back">‹ Back</button>
-        <div><h1>${esc(tile.name)}</h1><div class="sub">${esc(tile.desc)}</div></div></header>
+      <header class="page-head"><button class="btn back" data-f data-act="back">‹ ${modifying ? 'Back to game' : 'Back'}</button>
+        <div><h1>${modifying ? 'Modify: ' : ''}${esc(tile.name)}</h1><div class="sub">${modifying
+          ? 'Change the options or players, then restart. Back (hold SELECT) returns to the game unchanged.'
+          : esc(tile.desc)}</div></div></header>
       <div class="setup-cols">
         <section class="panel"><h2>Options</h2><div class="opts">${optionRows()}</div></section>
         <section class="panel"><h2>Players <span class="count">${roster.length} / ${def.max}</span></h2>
@@ -69,14 +72,14 @@ function render(focusSel) {
           </div>
         </section>
       </div>
-      <footer class="setup-foot"><button class="btn big primary" data-f data-act="start" data-autofocus>START GAME ▶</button></footer>
+      <footer class="setup-foot"><button class="btn big primary" data-f data-act="start" data-autofocus>${modifying ? 'RESTART WITH CHANGES ▶' : 'START GAME ▶'}</button></footer>
     </div>`;
 
   app.root.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => cycle(b.dataset.opt, 1)));
   app.root.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => editPlayer(Number(b.dataset.r))));
   app.root.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => act(b.dataset.act)));
   const f = focusSel && app.root.querySelector(focusSel);
-  if (f) f.focus(); else focusFirst();
+  if (f) focusOn(f); else focusFirst();
 }
 
 function cycle(key, dir) {
@@ -140,7 +143,7 @@ async function editPlayer(i) {
 }
 
 async function act(a) {
-  if (a === 'back') { app.go('home'); return; }
+  if (a === 'back') { goBack(); return; }
   if (a === 'add') {
     if (roster.length >= def.max) { toast(`Maximum ${def.max} players`); return; }
     const p = await pickPlayer();
@@ -158,6 +161,23 @@ async function act(a) {
   if (a === 'start') start();
 }
 
+function goBack() {
+  if (modifying) app.go('game', { match: modifying });
+  else app.go('home');
+}
+
+// Players and team mode of a running match, in roster order (teams alternate A, B, A, B...).
+function rosterFromMatch(m) {
+  const sd = m.sides;
+  const asTeams = !!def.teams && sd.length === 2 && sd.every((s, i) => s.name === `Team ${i + 1}`);
+  if (!asTeams) return { teams: false, roster: sd.map((s) => ({ id: s.members[0].id ?? null, name: s.members[0].name })) };
+  const r = [];
+  for (let i = 0; i < Math.max(sd[0].members.length, sd[1].members.length); i++) {
+    for (const s of sd) if (s.members[i]) r.push({ id: s.members[i].id ?? null, name: s.members[i].name });
+  }
+  return { teams: true, roster: r };
+}
+
 function start() {
   const sides = sidesFromRoster();
   if (teams && def.teams && roster.length < 2) { toast('Teams need at least 2 players'); audio.play('error'); return; }
@@ -168,20 +188,24 @@ function start() {
   store.saveSetup(tile.id, { options: opts, teams });
   store.saveRoster(roster);
   audio.play('next');
-  const match = new Match({ gameId: tile.game, tileId: tile.id, title: tile.name, sides, options: opts });
+  // Name the game after the menu entry its options now match (501 changed to start at 701 is "701").
+  const presetMatches = (t) => Object.entries(t.preset).every(([k, v]) => opts[k] === v);
+  const shown = presetMatches(tile) ? tile : TILES.find((t) => t.game === tile.game && presetMatches(t)) || tile;
+  const match = new Match({ gameId: tile.game, tileId: shown.id, title: shown.name, sides, options: opts });
   app.go('game', { match });
 }
 
 export default {
-  enter({ tileId }) {
+  enter({ tileId, modify = null }) {
     optEdit.key = null;
+    modifying = modify;
     tile = TILES.find((t) => t.id === tileId);
     def = GAMES[tile.game];
-    const saved = store.lastSetup(tile.id);
+    const saved = modify ? { options: modify.options, ...rosterFromMatch(modify) } : store.lastSetup(tile.id);
     options = { ...defaultOptions(tile.game, tile.preset), ...(saved ? saved.options : {}) };
     for (const o of def.options) if (!o.choices.some((c) => c[0] === options[o.key])) options[o.key] = o.def;
     teams = saved ? !!saved.teams : false;
-    roster = store.lastRoster() || [{ id: null, name: 'Player 1' }, { id: null, name: 'Player 2' }];
+    roster = (modify && saved.roster) || store.lastRoster() || [{ id: null, name: 'Player 1' }, { id: null, name: 'Player 2' }];
     // Drop deleted profiles.
     roster = roster.filter((p) => !p.id || store.players.some((x) => x.id === p.id));
     roster = roster.slice(0, def.max);
@@ -194,5 +218,5 @@ export default {
     return false;
   },
 
-  back() { app.go('home'); },
+  back() { goBack(); },
 };
