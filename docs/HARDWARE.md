@@ -85,7 +85,7 @@ Default pins (edit `firmware/pishooter_matrix/pishooter_matrix.ino` to change):
 | GP21 | Button **DOWN** (other leg to GND) |
 | GP22 | Button **SELECT / PLAYER CHANGE**, multifunction: tap = select, hold ≥ 0.7 s = back / game menu |
 | GP26 | Optional button **UNDO / BOUNCE-OUT** (other leg to GND) |
-| GP27 | Optional SW-420 vibration sensor `DO` pin (sensor VCC → 3V3, GND → GND) |
+| GP27 | Optional SW-420 vibration sensor `DO` pin (sensor VCC → 3V3, GND → GND). Off in the firmware until you set `MISS_PIN = 27`, see step 8. |
 
 ```
  Dartboard membrane                 Raspberry Pi Pico              Raspberry Pi
@@ -107,7 +107,7 @@ Default pins (edit `firmware/pishooter_matrix/pishooter_matrix.ino` to change):
 3. Open `firmware/pishooter_matrix/pishooter_matrix.ino`.
 4. Select **Tools → Board → Raspberry Pi Pico** (or Pico 2).
 5. Hold **BOOTSEL** while you plug the Pico in (first time only), then click **Upload**.
-6. Open **Serial Monitor** at 115200 baud. You should see `READY pishooter-matrix 1.1 20`.
+6. Open **Serial Monitor** at 115200 baud. You should see `READY pishooter-matrix 1.2 20`.
    Press a segment with a dart tip and you'll see a line such as `H 3 12`.
 
 If nothing appears when you press segments, check the ribbon connection first.
@@ -140,8 +140,10 @@ Board buttons report a single contact and can't be held, so map one of them to M
 ### 8. Miss detection (optional)
 
 Mount an SW-420 vibration module on the catch ring or cabinet, not on the target.
-When it senses a thump but no segment registered within 180 ms, the firmware sends
-a miss. Adjust the module's sensitivity potentiometer so that a dart hitting the
+The sensor is off in the firmware by default, because an unconnected pin floats and
+would report phantom misses. After wiring it, set `MISS_PIN = 27` (Pico) or `6` (Mega)
+in the sketch and upload it again. When it senses a thump but no segment registered
+within 180 ms, the firmware sends a miss. Adjust the module's sensitivity potentiometer so that a dart hitting the
 surround triggers it but footsteps don't. If you don't use one, the unthrown darts
 count as misses when you press NEXT.
 

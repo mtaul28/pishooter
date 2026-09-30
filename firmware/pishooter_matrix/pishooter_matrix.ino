@@ -29,7 +29,7 @@
 
 #include <Arduino.h>
 
-#define FIRMWARE_VERSION "1.1"
+#define FIRMWARE_VERSION "1.2"
 
 struct ButtonDef { uint8_t pin; const char *name; const char *hold; };
 
@@ -41,17 +41,19 @@ struct ButtonDef { uint8_t pin; const char *name; const char *hold; };
 // MISS_PIN: optional vibration sensor module (e.g. SW-420) digital output; -1 to disable.
 // ------------------------------------------------------------------------------------------------
 #if defined(ARDUINO_ARCH_RP2040)
-  // Raspberry Pi Pico: GP0..GP19 for the matrix (20 lines), GP20-22 + GP26 for buttons, GP27 miss sensor.
+  // Raspberry Pi Pico / Pico 2: GP0..GP19 for the matrix (20 lines), GP20-22 + GP26 for buttons.
   const uint8_t MATRIX_PINS[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19};
   #define HAS_BUTTONS
   const ButtonDef BUTTONS[] = {{20, "up", nullptr}, {21, "down", nullptr}, {22, "select", "select_hold"}, {26, "undo", nullptr}};
-  const int MISS_PIN = 27;
+  // Miss sensor: set to 27 once a vibration sensor is wired to GP27. Off by default, because an
+  // unconnected pin floats and would report phantom misses in the middle of a game.
+  const int MISS_PIN = -1;
 #elif defined(ARDUINO_AVR_MEGA2560)
-  // Arduino Mega: D22..D41 for the matrix (20 lines), D2-D5 buttons, D6 miss sensor.
+  // Arduino Mega: D22..D41 for the matrix (20 lines), D2-D5 buttons.
   const uint8_t MATRIX_PINS[] = {22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41};
   #define HAS_BUTTONS
   const ButtonDef BUTTONS[] = {{2, "up", nullptr}, {3, "down", nullptr}, {4, "select", "select_hold"}, {5, "undo", nullptr}};
-  const int MISS_PIN = 6;
+  const int MISS_PIN = -1;  // set to 6 once a vibration sensor is wired to D6 (off: a floating pin reports phantom misses)
 #elif defined(ARDUINO_AVR_LEONARDO) || defined(ARDUINO_AVR_MICRO)
   // Leonardo / Pro Micro: 18 matrix lines, no spare pins for buttons (use Pi GPIO buttons instead).
   const uint8_t MATRIX_PINS[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, A0, A1, A2, A3};
